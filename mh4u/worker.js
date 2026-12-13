@@ -155,6 +155,7 @@ onmessage = async ev => {
       const { instance } = WebAssembly.instantiateStreaming
         ? await WebAssembly.instantiateStreaming(resp, go.importObject).catch(async () => WebAssembly.instantiate(await (await fetch(m.wasm)).arrayBuffer(), go.importObject))
         : await WebAssembly.instantiate(await (await resp).arrayBuffer(), go.importObject);
+      globalThis._mem = instance.exports.mem;
       go.run(instance).then(() => postMessage({ type: 'fatal', error: 'The engine stopped.' }));
     } catch (e) {
       postMessage({ type: 'fatal', error: String(e && e.message || e) });
@@ -168,5 +169,7 @@ onmessage = async ev => {
     return;
   }
   if (m.type === 'del') { files.delete(norm(m.path)); return; }
+  // liveness check from the page (answered between search steps); also reports the engine's memory
+  if (m.type === 'ping') { postMessage({ type: 'pong', id: m.id, mem: globalThis._mem ? globalThis._mem.buffer.byteLength : 0 }); return; }
   if (!ready) queue.push(m); else handle(m);
 };
