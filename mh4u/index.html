@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MH4U-ASS">
+<meta name="theme-color" content="#1a222d">
+<script>window.ASS_APP = {"env": {}, "dirs": [], "dropQuery": [], "filesIntro": "This copy of the app keeps its own files on this device. Add your settings, charms and relics from the PC once; after that, changes you make here are saved here. Relic .eqp files you make show up here to save a copy.", "files": [{"name": "settings.json", "note": "your skills and exclusions", "reload": true}, {"name": "mycharms.txt", "note": "your charms", "reload": true}, {"name": "myrelics.txt", "note": "your relics", "reload": true}, {"match": "\\.eqp$", "dir": "/relics_out", "note": "relic file for APM's Equipment Editor"}], "filesButtons": ["makerOpen"], "id": "mh4u"};</script>
+<script src="shim.js"></script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MH4U Armor Set Search</title>
+<style>
+:root {
+  --side: #f4f6f8;
+  --field: #ffffff;
+  --paper: #fafbfc;
+  --sheet: #ffffff;
+  --line: #dfe4e9;
+  --line-2: #eef1f4;
+  --text: #1b2630;
+  --mute: #66737f;
+  --ember: #e39a2d;
+  --ember-ink: #2a1a04;
+  --sel: #2f4a63;
+  --teal: #17796e;
+  --teal-soft: #ddf1ed;
+  --red: #b5372e;
+  --red-soft: #fbe5e3;
+  --gem-soft: #e8eef7;
+  --focus: #3d8bfd;
+  --display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 13.5px/1.4 var(--body); color: var(--text); background: var(--paper); display: grid; grid-template-columns: 330px 1fr; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* ---------- sidebar ---------- */
+aside { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.side-scroll { overflow-y: auto; padding: 16px 16px 6px; flex: 1; }
+h1 { font: 600 19px/1.1 var(--display); margin: 0 0 14px; }
+fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+legend { font: 600 13.5px var(--display); margin-bottom: 6px; padding: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 8px; }
+label.f { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--mute); }
+select, .combo input, .txt {
+  background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; width: 100%; color: var(--text);
+}
+select:hover, .combo input:hover, .txt:hover { border-color: #b9c3cd; }
+.seg { display: flex; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+.seg button { flex: 1; border: 0; background: none; color: var(--mute); padding: 4px 0; border-radius: 4px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--sel); color: #fff; }
+.skills { display: flex; flex-direction: column; gap: 5px; }
+.skill-row { display: grid; grid-template-columns: 1fr 24px; gap: 4px; align-items: center; }
+.x { width: 24px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--mute); cursor: pointer; font-size: 16px; }
+.x:hover { background: var(--line); color: var(--text); }
+.combo { position: relative; }
+.combo .pts { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 12px var(--display); color: var(--mute); pointer-events: none; }
+.combo input { padding-right: 82px; }
+.drop { position: fixed; z-index: 50; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(30,45,60,.18); max-height: 320px; overflow-y: auto; padding: 4px; display: none; }
+.drop div { padding: 4px 8px; border-radius: 5px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+.drop div span { color: var(--mute); font-size: 12px; white-space: nowrap; }
+.drop div.on { background: var(--gem-soft); }
+.link { background: none; border: 0; color: #2563b8; cursor: pointer; padding: 3px 0; text-align: left; }
+.link:hover { text-decoration: underline; }
+.checks { display: flex; flex-direction: column; gap: 4px; }
+.checks label { display: flex; gap: 7px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--sel); width: 14px; height: 14px; }
+.side-foot { padding: 10px 16px 12px; border-top: 1px solid var(--line); background: var(--side); }
+.go { width: 100%; border: 0; border-radius: 7px; background: var(--ember); color: var(--ember-ink); font: 600 15px var(--display); padding: 9px; cursor: pointer; }
+.go:hover { filter: brightness(1.06); }
+.go.stop { background: var(--sel); color: #fff; }
+.bar { height: 3px; background: var(--line); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ember); transition: width .15s linear; }
+.status { font-size: 12px; color: var(--mute); margin-top: 4px; min-height: 17px; }
+.mini { display: flex; gap: 14px; font-size: 12.5px; }
+
+/* ---------- results ---------- */
+main { overflow-y: auto; min-height: 0; padding: 14px 18px 30px; }
+.summary { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.summary h2 { font: 600 19px var(--display); margin: 0; }
+.summary p { margin: 0; color: var(--mute); font-size: 12.5px; }
+.note { background: var(--sheet); border: 1px solid var(--line); border-left: 3px solid var(--ember); padding: 6px 12px; border-radius: 6px; margin-bottom: 10px; }
+.empty { max-width: 560px; margin: 12vh auto 0; color: var(--mute); }
+.empty h2 { font: 600 24px var(--display); color: var(--text); margin: 0 0 8px; }
+
+#list { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 10px; align-items: start; }
+.set { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 12.5px; }
+.set-head { display: flex; align-items: baseline; gap: 9px; padding: 5px 10px 4px; border-bottom: 1px solid var(--line); background: #f7f9fb; white-space: nowrap; overflow: hidden; }
+.rank { font: 600 12.5px var(--display); color: var(--mute); min-width: 28px; }
+.def { font: 600 18px/1 var(--display); }
+.def small { font: 400 12px var(--body); color: var(--mute); }
+.res { color: var(--mute); display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+.res em { font-style: normal; font-family: var(--display); color: var(--text); }
+.res em.neg { color: var(--red); }
+.spare { margin-left: auto; color: var(--mute); font-family: var(--display); }
+.spare.has { color: var(--teal); }
+.torso { background: var(--teal-soft); color: var(--teal); border-radius: 999px; padding: 0 7px; font-size: 11.5px; white-space: nowrap; flex: none; }
+.rows { display: grid; grid-template-columns: 52px minmax(0, 1fr) 36px minmax(0, 1fr) 20px; }
+.rows > div { padding: 2px 6px; border-bottom: 1px solid var(--line-2); display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 23px; }
+.part { color: var(--mute); padding-left: 8px !important; font-size: 11.5px; }
+.nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rar { flex: none; font: 11px var(--display); color: var(--mute); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.alts { border: 0; background: var(--line-2); color: var(--mute); border-radius: 4px; font-size: 11px; padding: 0 5px; cursor: pointer; flex: none; }
+.alts:hover { color: var(--text); }
+.alts-row { grid-column: 1 / -1; color: var(--mute); padding: 2px 10px 4px 60px !important; font-size: 12px; display: block !important; background: #fbfcfd; }
+.dots { letter-spacing: 0; color: var(--mute); font-size: 11px; white-space: nowrap; }
+.jewels { flex-wrap: wrap; row-gap: 2px !important; }
+.jw { background: var(--gem-soft); border-radius: 4px; padding: 0 4px; white-space: nowrap; font-size: 12px; }
+.chest-must { background: var(--teal-soft); }
+.chest-must .jw { background: var(--teal); color: #fff; }
+.jw.fixed { background: transparent; border: 1px dashed var(--mute); color: var(--text); }
+.relic { flex: none; font: 11px var(--display); color: #8a5a00; border: 1px solid #d9b46a; border-radius: 4px; padding: 0 4px; }
+.addr { display: grid; grid-template-columns: 90px 124px 60px 1fr; gap: 6px; margin-bottom: 6px; }
+.addr2 { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 8px; }
+.dlg .warns { color: #8a5a00; font-size: 12.5px; max-height: 90px; overflow: auto; }
+.mk { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; margin: 4px 0 12px; }
+.mk label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--mute); }
+.mk select { width: auto; min-width: 110px; }
+.mk .btn { margin-left: auto; }
+.mkh { font: 600 13.5px var(--display); margin: 8px 0 2px; }
+.mklist { border: 1px solid var(--line); border-radius: 6px; max-height: 190px; overflow: auto; font-size: 13px; }
+.mklist div { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.mklist div:last-child { border-bottom: 0; }
+.mklist span { flex: 1; }
+.mklist .x { border: 0; background: none; cursor: pointer; color: var(--mute); font-size: 14px; }
+.mklist .empty { color: var(--mute); }
+.made { font-size: 12.5px; max-height: 120px; overflow: auto; margin: 6px 0; color: var(--mute); }
+.made code { color: var(--ink); }
+.imp { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; flex-wrap: wrap; }
+.mult { color: var(--teal); font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+.ex { border: 0; background: none; color: #a3adb7; cursor: pointer; border-radius: 4px; width: 20px; height: 20px; padding: 0; font-size: 13px; }
+.ex:hover { background: var(--red-soft); color: var(--red); }
+.set-foot { padding: 4px 10px 6px; color: var(--mute); line-height: 1.45; }
+.set-foot b { font-weight: 600; color: var(--text); }
+.set-foot .neg { color: var(--red); }
+.extra { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px 8px; margin-bottom: 10px; }
+.extra-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.extra-head b { font: 600 14px var(--display); }
+.extra-head span { color: var(--mute); font-size: 12px; }
+.xchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.xchips.clip { max-height: 54px; overflow: hidden; }
+.xg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.xg button { border: 0; background: none; padding: 1px 9px; cursor: pointer; font-size: 12.5px; }
+.xg button + button { border-left: 1px solid var(--line); }
+.xg button:hover { background: var(--gem-soft); }
+.xg.unsure { border-style: dashed; color: var(--mute); }
+.more { grid-column: 1 / -1; justify-self: start; margin: 4px 0 20px; border: 1px solid var(--line); background: var(--sheet); border-radius: 7px; padding: 6px 16px; cursor: pointer; }
+
+dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(720px, 92vw); background: var(--sheet); color: var(--text); box-shadow: 0 20px 60px rgba(30,45,60,.25); }
+dialog::backdrop { background: rgba(30,45,60,.35); }
+.dlg { padding: 18px 20px; }
+.dlg h3 { font: 600 19px var(--display); margin: 0 0 4px; }
+.dlg h4 { font: 600 14px var(--display); margin: 14px 0 6px; }
+.dlg p { color: var(--mute); margin: 0 0 8px; }
+.dlg textarea { width: 100%; height: 320px; font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--paper); }
+.dlg .errs { color: var(--red); font-size: 12.5px; max-height: 90px; overflow: auto; }
+.dlg .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.btn { border: 1px solid var(--line); background: var(--sheet); border-radius: 7px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: #b9c3cd; }
+.btn.p { background: var(--ember); border-color: var(--ember); color: var(--ember-ink); font-weight: 600; }
+.addc { display: grid; grid-template-columns: 60px 1fr 64px 1fr 64px auto; gap: 6px; margin-bottom: 10px; }
+.exrow { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+.exrow2 { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.exlist { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; max-height: 210px; overflow-y: auto; }
+.exlist button { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 1px 9px; cursor: pointer; font-size: 12.5px; }
+.exlist button:hover { border-color: var(--red); color: var(--red); }
+.hint { font-size: 12px; color: var(--mute); margin-top: 4px; min-height: 16px; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+@media (max-width: 900px) { body { grid-template-columns: 1fr; overflow: auto; } main { overflow: visible; } #list { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="side-scroll">
+    <h1>MH4U Armor Set Search</h1>
+
+    <fieldset>
+      <legend>Your progress</legend>
+      <div class="grid2">
+        <label class="f">Guild quests<select id="guild"></select></label>
+        <label class="f">Caravan quests<select id="village"></select></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hunter</legend>
+      <div class="grid2">
+        <div class="seg" id="ht"><button data-v="1">Blademaster</button><button data-v="2">Gunner</button></div>
+        <div class="seg" id="gender"><button data-v="1">Male</button><button data-v="2">Female</button></div>
+      </div>
+      <label class="f" style="margin-top:7px" id="wslotsWrap">Weapon slots (normal weapon)
+        <div class="seg" id="wslots"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Skills</legend>
+      <div class="skills" id="skills"></div>
+      <button class="link" id="addSkill">+ Add a skill</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Results</legend>
+      <div class="grid2">
+        <label class="f">Sort by<select id="sort">
+          <option value="maxdef">Max defense</option><option value="basedef">Base defense</option>
+          <option value="spare">Spare slots</option><option value="fire">Fire res</option><option value="water">Water res</option>
+          <option value="thunder">Thunder res</option><option value="ice">Ice res</option><option value="dragon">Dragon res</option></select></label>
+        <label class="f">Charms<select id="charmMode"><option value="mine">Use my charms</option><option value="none">No charm</option></select></label>
+        <label class="f">Max results<select id="maxResults"><option>50</option><option>200</option><option selected>1000</option></select></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Allow</legend>
+      <div class="checks">
+        <label><input type="checkbox" id="allowEvent"> Event armor (DLC quests)</label>
+        <label><input type="checkbox" id="allowArena"> Arena armor</label>
+        <label><input type="checkbox" id="allowJP"> Japan-only DLC armor</label>
+        <label><input type="checkbox" id="allowGunnerHelms"> Helms of the other hunter type</label>
+        <label><input type="checkbox" id="allowBad"> Negative skills (e.g. Attack Down)</label>
+        <label><input type="checkbox" id="relicArmor"> My relic armor</label>
+        <label title="Each set says whether a normal weapon is enough or which relic weapon skill it needs"><input type="checkbox" id="relicWeapons"> My relic weapon skills</label>
+      </div>
+    </fieldset>
+  </div>
+  <div class="side-foot">
+    <button class="go" id="go">Search</button>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="status" id="status">&nbsp;</div>
+    <div class="mini">
+      <button class="link" id="openCharms">My charms</button>
+      <button class="link" id="openRelics">My relics</button>
+      <button class="link" id="openMaker">Make relics</button>
+      <button class="link" id="openEx">Exclude armor or jewels</button>
+    </div>
+  </div>
+</aside>
+
+<main id="main">
+  <div class="empty">
+    <h2>Pick your skills, then search.</h2>
+    <p>Every set lists the jewels piece by piece. When Torso Up is in play, the jewels that must go in the chest are marked in teal, because they count more than once there.</p>
+    <p>Haven't unlocked some armor yet? Use "Exclude armor or jewels" at the bottom left, or the ⊘ button on any piece in a result.</p>
+  </div>
+</main>
+
+<div class="drop" id="drop" role="listbox"></div>
+
+<dialog id="dlgCharms"><div class="dlg">
+  <h3>My charms</h3>
+  <p id="charmInfo"></p>
+  <div class="addc">
+    <select id="acSlots"><option>0</option><option>1</option><option>2</option><option>3</option></select>
+    <select id="acS1"></select><input id="acP1" class="txt" type="number" value="5">
+    <select id="acS2"></select><input id="acP2" class="txt" type="number" value="0">
+    <button class="btn" id="acAdd">Add</button>
+  </div>
+  <textarea id="charmText" spellcheck="false"></textarea>
+  <div class="errs" id="charmErrs"></div>
+  <div class="acts"><button class="btn" id="charmClose">Close</button><button class="btn p" id="charmSave">Save charms</button></div>
+</div></dialog>
+
+<dialog id="dlgRelics"><div class="dlg">
+  <h3>My relics</h3>
+  <p id="relicInfo"></p>
+  <div class="imp"><button class="btn" id="relicImportBtn">Import from save file…</button><input type="file" id="relicFile" hidden><span id="relicImportMsg" style="color:var(--mute)"></span></div>
+  <div class="addr">
+    <select id="arKind"><option>Weapon</option><option>Head</option><option>Chest</option><option>Arms</option><option>Waist</option><option>Legs</option></select>
+    <select id="arHunter"><option>Blademaster</option><option>Gunner</option><option>Both</option></select>
+    <select id="arSlots"><option>0</option><option>1</option><option>2</option><option selected>3</option></select>
+    <select id="arJewel"></select>
+  </div>
+  <div class="addr2"><input id="arName" class="txt" placeholder="Name (optional)"><button class="btn" id="arAdd">Add</button></div>
+  <textarea id="relicText" spellcheck="false"></textarea>
+  <div class="errs" id="relicErrs"></div>
+  <div class="acts"><button class="btn" id="relicClose">Close</button><button class="btn p" id="relicSave">Save relics</button></div>
+</div></dialog>
+
+<dialog id="dlgMaker" style="width:min(1040px,96vw)"><div class="dlg">
+  <h3>Make relics</h3>
+  <p id="makerInfo"></p>
+  <div class="mkh">Weapon</div>
+  <div class="mk" id="mkW"></div>
+  <div class="mkh">Armor</div>
+  <div class="mk" id="mkA"></div>
+  <div class="mkh">To make <button class="link" id="mkClear" style="font-weight:400;margin-left:8px">clear</button></div>
+  <div class="mklist" id="mkList"></div>
+  <div class="errs" id="makerErrs"></div>
+  <div class="made" id="makerMade"></div>
+  <div class="acts">
+    <label style="margin-right:auto"><input type="checkbox" id="makerAddRelics" checked> Also add them to My relics</label>
+    <button class="btn" id="makerClose">Close</button><button class="btn" id="makerOpen">Open folder</button><button class="btn p" id="makerGo">Make .eqp files</button>
+  </div>
+</div></dialog>
+
+<dialog id="dlgEx"><div class="dlg">
+  <h3>Exclude armor or jewels</h3>
+  <p>Anything excluded is left out of every search until you bring it back. Use this for pieces and jewels you haven't unlocked or don't want to make.</p>
+  <h4>Armor</h4>
+  <div class="exrow">
+    <input id="exArmor" class="txt" list="armorNames" placeholder="Piece name, or part of one (e.g. Rathalos X)" autocomplete="off">
+    <button class="btn" id="exArmorOne">Exclude piece</button>
+    <button class="btn" id="exArmorAll">Exclude all matching</button>
+  </div>
+  <div class="hint" id="exArmorHint"></div>
+  <h4>Jewels</h4>
+  <div class="exrow2">
+    <input id="exJewel" class="txt" list="jewelNames" placeholder="Jewel name, or part of one" autocomplete="off">
+    <button class="btn" id="exJewelAdd">Exclude jewels</button>
+  </div>
+  <div class="hint" id="exJewelHint"></div>
+  <h4 id="exHead">Excluded now</h4>
+  <div class="exlist" id="exList"></div>
+  <datalist id="armorNames"></datalist>
+  <datalist id="jewelNames"></datalist>
+  <div class="acts"><button class="btn" id="exClear">Bring everything back</button><button class="btn p" id="exClose">Done</button></div>
+</div></dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let META = null;
+const st = { guild: 12, village: 10, weaponSlots: 3, gender: 1, hunterType: 1, skills: Array(8).fill(''),
+  sort: 'maxdef', charmMode: 'mine', maxResults: 1000, allowEvent: true, allowArena: true, allowJP: false,
+  allowGunnerHelms: false, allowBad: false, excludeArmor: [], excludeDecos: [], relicArmor: true, relicWeapons: true };
+let results = [], shown = 0, lastStatus = null, polling = null, running = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+function segInit(id, key) {
+  const el = $(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === st[key])));
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = +b.dataset.v; sync(); if (key === 'hunterType') renderSkills(); });
+  sync();
+}
+
+function skillList() { return META.skills.filter(s => s.type === 0 || s.type === st.hunterType); }
+function skillByName(n) { return META.skills.find(s => s.name.toLowerCase() === String(n).trim().toLowerCase()); }
+
+// ---------- skill combobox ----------
+const drop = $('drop');
+let dropFor = null, dropItems = [], dropIdx = 0;
+function openDrop(input) {
+  dropFor = input;
+  const q = input.value.trim().toLowerCase();
+  const all = skillList();
+  dropItems = (q ? all.filter(s => s.name.toLowerCase().includes(q) || s.tree.toLowerCase().includes(q)) : all).slice(0, 200);
+  dropIdx = 0;
+  drop.innerHTML = dropItems.map((s, i) => `<div data-i="${i}" class="${i === 0 ? 'on' : ''}" role="option">${esc(s.name)}<span>${esc(s.tree)} ${s.pts}${s.deco ? '' : ' · no jewel'}</span></div>`).join('') || '<div>No skill matches</div>';
+  const r = input.getBoundingClientRect();
+  drop.style.left = r.left + 'px'; drop.style.top = (r.bottom + 3) + 'px'; drop.style.width = Math.max(r.width, 300) + 'px';
+  drop.style.display = 'block';
+}
+function closeDrop() { drop.style.display = 'none'; dropFor = null; }
+function pick(i) {
+  if (!dropFor || !dropItems[i]) return;
+  st.skills[+dropFor.dataset.idx] = dropItems[i].name;
+  closeDrop(); renderSkills();
+}
+drop.addEventListener('mousedown', e => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); pick(+d.dataset.i); } });
+function moveDrop(d) {
+  const els = drop.querySelectorAll('[data-i]'); if (!els.length) return;
+  els[dropIdx]?.classList.remove('on'); dropIdx = (dropIdx + d + els.length) % els.length;
+  els[dropIdx].classList.add('on'); els[dropIdx].scrollIntoView({ block: 'nearest' });
+}
+function renderSkills() {
+  const box = $('skills');
+  box.innerHTML = '';
+  st.skills.forEach((name, i) => {
+    const s = skillByName(name);
+    const okType = !s || s.type === 0 || s.type === st.hunterType;
+    const row = document.createElement('div');
+    row.className = 'skill-row';
+    row.innerHTML = `<div class="combo"><input data-idx="${i}" value="${esc(s ? s.name : name)}" placeholder="Type a skill name" aria-label="Skill ${i + 1}" autocomplete="off" ${okType ? '' : 'style="border-color:#b5372e"'}><span class="pts">${s ? esc(s.tree) + ' ' + s.pts : ''}</span></div><button class="x" title="Remove skill" aria-label="Remove skill">×</button>`;
+    const inp = row.querySelector('input');
+    inp.addEventListener('focus', () => { inp.select(); openDrop(inp); });
+    inp.addEventListener('input', () => openDrop(inp));
+    inp.addEventListener('blur', () => setTimeout(() => {
+      if (dropFor === inp) closeDrop();
+      const m = skillByName(inp.value);
+      st.skills[i] = m ? m.name : (inp.value.trim() ? st.skills[i] : '');
+      renderSkills();
+    }, 120));
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); moveDrop(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); moveDrop(-1); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (drop.style.display === 'block') pick(dropIdx); else search(); }
+      else if (e.key === 'Escape') closeDrop();
+    });
+    row.querySelector('.x').addEventListener('click', () => { st.skills.splice(i, 1); if (!st.skills.length) st.skills.push(''); renderSkills(); });
+    box.appendChild(row);
+  });
+  $('addSkill').style.display = st.skills.length >= 12 ? 'none' : '';
+}
+$('addSkill').addEventListener('click', () => { st.skills.push(''); renderSkills(); const ins = $('skills').querySelectorAll('input'); ins[ins.length - 1].focus(); });
+window.addEventListener('resize', closeDrop);
+document.querySelector('.side-scroll').addEventListener('scroll', closeDrop);
+
+// ---------- form <-> state ----------
+const CHECKS = ['allowEvent', 'allowArena', 'allowJP', 'allowGunnerHelms', 'allowBad', 'relicArmor', 'relicWeapons'];
+function readForm() {
+  st.guild = +$('guild').value; st.village = +$('village').value;
+  st.sort = $('sort').value; st.charmMode = $('charmMode').value; st.maxResults = +$('maxResults').value;
+  for (const k of CHECKS) st[k] = $(k).checked;
+}
+function writeForm() {
+  $('guild').value = st.guild; $('village').value = st.village; $('sort').value = st.sort;
+  $('charmMode').value = st.charmMode; $('maxResults').value = String(st.maxResults);
+  for (const k of CHECKS) $(k).checked = !!st[k];
+}
+
+// ---------- search ----------
+async function search() {
+  if (running) { await api('/api/cancel', {}); return; }
+  readForm();
+  const skills = st.skills.map(n => skillByName(n)).filter(Boolean).map(s => s.name);
+  if (!skills.length) { $('status').textContent = 'Pick at least one skill first.'; return; }
+  running = true; $('go').textContent = 'Cancel'; $('go').classList.add('stop');
+  $('barFill').style.width = '0';
+  $('status').textContent = 'Searching…';
+  try { await api('/api/search', { ...st, skills }); } catch (e) { $('status').textContent = e.message; stopRunning(); return; }
+  clearInterval(polling);
+  polling = setInterval(poll, 200);
+}
+function stopRunning() { running = false; $('go').textContent = 'Search'; $('go').classList.remove('stop'); clearInterval(polling); }
+async function poll() {
+  const s = await api('/api/status');
+  $('barFill').style.width = Math.round((s.progress || 0) * 100) + '%';
+  if (!s.done) { $('status').textContent = `Searching… ${s.found} set${s.found === 1 ? '' : 's'} so far, ${s.elapsed.toFixed(1)} s`; return; }
+  stopRunning();
+  if (s.error) { $('status').textContent = s.error; $('main').innerHTML = `<div class="empty"><h2>Can't search yet</h2><p>${esc(s.error)}</p></div>`; return; }
+  const full = await api('/api/status?results=1');
+  lastStatus = full; results = full.results || []; shown = 0;
+  $('status').textContent = `Done in ${full.elapsed.toFixed(2)} s`;
+  renderResults();
+  if (results.length) pollExtra(full.id);
+}
+
+// ---------- extra skills ----------
+let extraTimer = null, extraOpen = false;
+function pollExtra(id) {
+  clearTimeout(extraTimer);
+  const tick = async () => {
+    const s = await api('/api/status');
+    if (s.id !== id || !$('extra')) return;
+    if (s.extraState === 'running' || s.extraState === '') {
+      $('extra').innerHTML = `<div class="extra-head"><b>Extra skills</b><span>Checking which other skills still fit… ${s.extraDone} / ${s.extraTotal || '?'}</span></div>`;
+      extraTimer = setTimeout(tick, 250);
+      return;
+    }
+    renderExtra(s);
+  };
+  tick();
+}
+function renderExtra(s) {
+  const box = $('extra'); if (!box) return;
+  if (s.extraState !== 'done') { box.remove(); return; }
+  const ex = s.extra || [];
+  if (!ex.length) {
+    box.innerHTML = `<div class="extra-head"><b>Extra skills</b><span>No other skill fits alongside these, even with spare slots and your charms.</span></div>`;
+    return;
+  }
+  const groups = ex.map(e => {
+    const btns = e.skills.map(n => `<button data-add="${esc(n)}" title="Add ${esc(n)} and search again">${esc(n)}</button>`).join('');
+    const unsure = e.uncertain ? `<button data-add="${esc(e.next)}" title="Not confirmed: the check for ${esc(e.next)} hit the 5 s limit">${esc(e.next)}?</button>` : '';
+    return `<span class="xg${!e.skills.length ? ' unsure' : ''}">${btns}${unsure}</span>`;
+  }).join('');
+  const n = ex.length;
+  box.innerHTML = `<div class="extra-head"><b>Extra skills that still fit (${n})</b><span>Each one can be added to this search and at least one set still exists. Click a level to add it and search again. Checked in ${s.extraSeconds.toFixed(1)} s.</span>${n > 12 ? `<button class="link" id="xToggle">${extraOpen ? 'Show fewer' : 'Show all'}</button>` : ''}</div><div class="xchips${n > 12 && !extraOpen ? ' clip' : ''}">${groups}</div>`;
+  $('xToggle')?.addEventListener('click', () => { extraOpen = !extraOpen; renderExtra(s); });
+}
+function addSkill(name) {
+  const sk = skillByName(name); if (!sk) return;
+  // replace a lower level of the same tree, else fill the first empty box
+  let i = st.skills.findIndex(n => { const o = skillByName(n); return o && o.tree === sk.tree; });
+  if (i < 0) i = st.skills.findIndex(n => !skillByName(n));
+  if (i < 0) { if (st.skills.length >= 12) { $('status').textContent = 'All 12 skill boxes are full.'; return; } st.skills.push(name); }
+  else st.skills[i] = name;
+  renderSkills();
+  search();
+}
+$('go').addEventListener('click', search);
+
+const RES = ['Fire', 'Water', 'Thunder', 'Ice', 'Dragon'];
+const SORTNAME = { maxdef: 'max defense', basedef: 'base defense', spare: 'spare slots', fire: 'fire res', water: 'water res', thunder: 'thunder res', ice: 'ice res', dragon: 'dragon res' };
+function renderResults() {
+  const m = $('main');
+  const s = lastStatus;
+  if (!results.length) {
+    m.innerHTML = s.cancelled
+      ? `<div class="empty"><h2>Search cancelled</h2><p>No set was found before you cancelled.</p></div>`
+      : `<div class="empty"><h2>No set has all of these skills</h2><p>Nothing in reach at this progress level fits every skill you picked, even counting your charms and weapon slots. Try dropping one skill, lowering a level, or allowing event or arena armor.</p></div>`;
+    return;
+  }
+  const head = s.full
+    ? `<h2>Best ${results.length} sets</h2><p>by ${SORTNAME[st.sort]}; more sets exist</p>`
+    : `<h2>${results.length} set${results.length === 1 ? '' : 's'}</h2><p>every armor combination that fits, by ${SORTNAME[st.sort]}</p>`;
+  let notes = '';
+  if (s.cancelled) notes += `<div class="note">The search was cancelled, so this list is incomplete.</div>`;
+  if (s.rescueCut) notes += `<div class="note">A few sets that avoid negative skills only by swapping in weaker pieces were not fully explored.</div>`;
+  m.innerHTML = `<div class="summary">${head}<p>⊘ excludes a piece from later searches · "+N" shows pieces with the same skills</p></div>${notes}<div class="extra" id="extra"></div><div id="list"></div>`;
+  shown = 0; more();
+}
+function more() {
+  const list = $('list'); if (!list) return;
+  list.querySelector('.more')?.remove();
+  const next = results.slice(shown, shown + 60);
+  list.insertAdjacentHTML('beforeend', next.map(card).join(''));
+  shown += next.length;
+  if (shown < results.length) list.insertAdjacentHTML('beforeend', `<button class="more" onclick="more()">Show ${Math.min(60, results.length - shown)} more (${results.length - shown} left)</button>`);
+}
+function dots(n, f = 0) { return '◆'.repeat(f) + '●'.repeat(n) + '○'.repeat(Math.max(0, 3 - n - f)); }
+function card(r) {
+  const mult = r.mult;
+  const rows = [];
+  for (const p of [r.weapon, ...r.pieces]) {
+    const must = p.part === 'Chest' && mult > 1 && (p.decos || []).length;
+    const cls = must ? ' chest-must' : '';
+    const cnt = new Map();
+    for (const d of p.decos || []) cnt.set(d, (cnt.get(d) || 0) + 1);
+    const fx = (p.fixed || []).map(d => `<span class="jw fixed" title="Built-in relic jewel">🔒 ${esc(d)}</span>`).join('');
+    const jw = fx + (must ? `<span class="mult">×${mult} in chest</span>` : '') + [...cnt].map(([d, n]) => `<span class="jw">${esc(d)}${n > 1 ? ' ×' + n : ''}</span>`).join('');
+    const isArmor = p.part !== 'Weapon' && p.part !== 'Charm';
+    const name = p.part === 'Weapon' ? (p.relic ? esc(p.name) : 'Any weapon <small style="color:var(--mute)">· no relic skill needed</small>') : esc(p.part === 'Charm' ? p.name.replace(/\s[O-]{3}$/, '') : p.name);
+    const tip = p.part === 'Weapon' ? (p.relic ? esc('Needs a relic weapon with ' + p.name + ' (any of yours with ' + (p.fixed || []).join(' + ') + ')') : 'A normal weapon with the Weapon slots you set') : esc(p.name + (p.points ? '\n' + p.points : ''));
+    const altLbl = p.part === 'Weapon' ? 'Other relic weapon skills that also work' : 'Same skills and slots';
+    const alts = (p.alts || []).length ? `<button class="alts" title="${altLbl}: ${esc(p.alts.join(', '))}" data-alts="${esc(p.alts.join(', '))}" data-lbl="${altLbl}">+${p.alts.length}</button>` : '';
+    const torso = p.torso ? ' <span class="torso" title="Torso Up">Torso</span>' : '';
+    const rar = p.relic ? `<span class="relic" title="${p.part === 'Weapon' ? 'Needs a relic weapon from My relics' : 'Relic from My relics'}">Relic</span>` : p.rarity ? `<span class="rar" title="Rarity ${p.rarity}">R${p.rarity}</span>` : '';
+    const exb = isArmor ? `<button class="ex" title="Exclude ${esc(p.name)}" aria-label="Exclude ${esc(p.name)}" data-ex="${esc(p.name)}">⊘</button>` : '';
+    rows.push(`<div class="part${cls}">${p.part}</div><div class="${cls.trim()}" title="${tip}"><span class="nm">${name}</span>${rar}${torso}${alts}</div><div class="dots${cls}" title="${p.fixedSlots ? '◆ built-in jewel, ' : ''}● open slot">${dots(p.slots, p.fixedSlots || 0)}</div><div class="jewels${cls}">${jw}</div><div class="${cls.trim()}">${exb}</div>`);
+  }
+  const res = r.res.map((v, i) => `${RES[i][0]}${RES[i].slice(1, 3).toLowerCase()} <em class="${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${v}</em>`).join('');
+  const extra = (r.skills || []).filter(s => !s.wanted);
+  const extraTxt = extra.length ? ` · Also: ${extra.map(s => `<span class="${s.neg ? 'neg' : ''}">${esc(s.name)}</span>`).join(', ')}` : '';
+  const others = r.otherCharms > 0 ? ` · ${r.otherCharms} other charm${r.otherCharms === 1 ? '' : 's'} also work` : '';
+  const sp = `${r.spare} spare`;
+  return `<article class="set">
+    <div class="set-head"><span class="rank">#${r.rank}</span><span class="def" title="Max defense / base defense">${r.def[1]} <small>/ ${r.def[0]}</small></span>${mult > 1 ? `<span class="torso">Torso Up ×${mult - 1}</span>` : ''}<span class="res">${res}</span><span class="spare ${r.spare ? 'has' : ''}">${sp}</span></div>
+    <div class="rows">${rows.join('')}</div>
+    <div class="set-foot"><b>Jewels:</b> ${esc((r.decoList || []).join(', ') || 'none')}${extraTxt}${others}${r.rescued ? ' · uses swapped pieces to avoid a negative skill' : ''}</div>
+  </article>`;
+}
+$('main').addEventListener('click', e => {
+  const x = e.target.closest('[data-add]');
+  if (x) { addSkill(x.dataset.add); return; }
+  const a = e.target.closest('[data-alts]');
+  if (a) {
+    const row = a.closest('.rows');
+    const after = a.parentElement.nextElementSibling.nextElementSibling.nextElementSibling;
+    const nxt = after.nextElementSibling;
+    if (nxt && nxt.classList.contains('alts-row')) { nxt.remove(); return; }
+    after.insertAdjacentHTML('afterend', `<div class="alts-row">${esc(a.dataset.lbl || 'Same skills and slots')}: ${esc(a.dataset.alts)}</div>`);
+    return;
+  }
+  const b = e.target.closest('[data-ex]'); if (!b) return;
+  const n = b.dataset.ex;
+  if (!st.excludeArmor.includes(n)) st.excludeArmor.push(n);
+  updateExCount(); saveSettings();
+  b.closest('.set').style.opacity = .45;
+  $('status').textContent = `Excluded ${n}. Search again to update.`;
+});
+
+// ---------- excluded ----------
+function saveSettings() { readForm(); api('/api/settings', st).catch(() => {}); }
+function updateExCount() { const n = st.excludeArmor.length + st.excludeDecos.length; $('openEx').textContent = n ? `Exclude armor or jewels (${n})` : 'Exclude armor or jewels'; }
+function renderEx() {
+  const items = [...st.excludeArmor.slice().sort().map(n => ['a', n]), ...st.excludeDecos.slice().sort().map(n => ['d', n])];
+  $('exHead').textContent = items.length ? `Excluded now (${items.length}) · click one to bring it back` : 'Excluded now';
+  $('exList').innerHTML = items.length ? items.map(([t, n]) => `<button data-t="${t}" data-n="${esc(n)}" title="Bring back">${esc(n)} ×</button>`).join('') : '<span style="color:var(--mute)">Nothing excluded.</span>';
+}
+function matches(list, q) { q = q.trim().toLowerCase(); return q ? list.filter(n => n.toLowerCase().includes(q)) : []; }
+function exHints() {
+  const qa = $('exArmor').value, qj = $('exJewel').value;
+  const ma = matches(META.armor, qa), mj = matches(META.decorations, qj);
+  const exact = META.armor.some(n => n.toLowerCase() === qa.trim().toLowerCase());
+  $('exArmorHint').textContent = qa.trim() ? (ma.length ? `${ma.length} piece${ma.length === 1 ? '' : 's'} match${ma.length === 1 ? 'es' : ''}${ma.length <= 6 ? ': ' + ma.join(', ') : ''}${exact ? '' : ' (pick a name from the list to exclude just one)'}` : 'No armor matches.') : '';
+  $('exJewelHint').textContent = qj.trim() ? (mj.length ? `${mj.length} jewel${mj.length === 1 ? '' : 's'} match${mj.length === 1 ? 'es' : ''}${mj.length <= 6 ? ': ' + mj.join(', ') : ''}` : 'No jewel matches.') : '';
+}
+$('exArmor').addEventListener('input', exHints);
+$('exJewel').addEventListener('input', exHints);
+function addEx(key, names) { for (const n of names) if (!st[key].includes(n)) st[key].push(n); renderEx(); updateExCount(); saveSettings(); }
+$('exArmorOne').addEventListener('click', () => {
+  const v = $('exArmor').value.trim();
+  const n = META.armor.find(a => a.toLowerCase() === v.toLowerCase());
+  if (!n) { $('exArmorHint').textContent = 'Pick an exact piece name from the list, or use "Exclude all matching".'; return; }
+  addEx('excludeArmor', [n]); $('exArmor').value = ''; exHints();
+});
+$('exArmorAll').addEventListener('click', () => {
+  const m = matches(META.armor, $('exArmor').value); if (!m.length) return;
+  addEx('excludeArmor', m); $('exArmor').value = ''; exHints();
+});
+$('exArmor').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('exArmorOne').click(); } });
+$('exJewelAdd').addEventListener('click', () => {
+  const v = $('exJewel').value.trim();
+  const exact = META.decorations.find(d => d.toLowerCase() === v.toLowerCase());
+  const m = exact ? [exact] : matches(META.decorations, v); if (!m.length) return;
+  addEx('excludeDecos', m); $('exJewel').value = ''; exHints();
+});
+$('exJewel').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('exJewelAdd').click(); } });
+$('exList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const key = b.dataset.t === 'a' ? 'excludeArmor' : 'excludeDecos';
+  st[key] = st[key].filter(x => x !== b.dataset.n); renderEx(); updateExCount(); saveSettings();
+});
+$('openEx').addEventListener('click', () => { renderEx(); exHints(); $('dlgEx').showModal(); $('exArmor').focus(); });
+$('exClose').addEventListener('click', () => $('dlgEx').close());
+$('exClear').addEventListener('click', () => { st.excludeArmor = []; st.excludeDecos = []; renderEx(); updateExCount(); saveSettings(); });
+
+// ---------- charms ----------
+function charmInfo() {
+  $('charmInfo').innerHTML = `${META.charms.length} charms loaded from <code>${esc(META.charmFile)}</code>. One per line: slots, skill, points, skill, points (the same format as Athena's mycharms.txt).`;
+  $('charmErrs').innerHTML = (META.charmErrors || []).map(esc).join('<br>');
+  $('openCharms').textContent = `My charms (${META.charms.length})`;
+}
+$('openCharms').addEventListener('click', () => { $('charmText').value = META.charmText; charmInfo(); $('dlgCharms').showModal(); });
+$('charmClose').addEventListener('click', () => $('dlgCharms').close());
+$('charmSave').addEventListener('click', async () => {
+  const r = await api('/api/charms', { text: $('charmText').value });
+  META.charms = r.charms; META.charmErrors = r.charmErrors; META.charmText = r.charmText;
+  charmInfo();
+  if (r.saveError) $('charmErrs').innerHTML += '<br>Could not save the file: ' + esc(r.saveError);
+  else if (!r.charmErrors?.length) $('dlgCharms').close();
+});
+$('acAdd').addEventListener('click', () => {
+  const s1 = $('acS1').value, s2 = $('acS2').value;
+  let line = `${$('acSlots').value},${s1},${+$('acP1').value || 0}`;
+  line += s2 ? `,${s2},${+$('acP2').value || 0}` : ',,';
+  const t = $('charmText');
+  t.value = t.value.replace(/\s*$/, '') + '\n' + line + '\n';
+  t.scrollTop = t.scrollHeight;
+});
+
+// ---------- relics ----------
+function relicInfo() {
+  const n = (META.relics || []).length;
+  $('relicInfo').innerHTML = `${n} relic${n === 1 ? '' : 's'} loaded from <code>${esc(META.relicFile)}</code>. One per line: part, hunter type, sockets (built-in jewels included), built-in jewels joined with +, name, and optionally defense. Relic armor is searched when "My relic armor" is ticked. With "My relic weapon skills" ticked, each set says whether a normal weapon (Weapon slots) is enough or which relic weapon skill it needs.`;
+  $('relicErrs').innerHTML = (META.relicErrors || []).map(esc).join('<br>');
+  $('openRelics').textContent = `My relics (${n})`;
+}
+function fillRelicJewels() {
+  const h = $('arHunter').value, k = $('arKind').value;
+  const idx = k === 'Weapon' ? (h === 'Gunner' ? 1 : 0) : (h === 'Gunner' ? 3 : 2);
+  const js = (META.relicJewels || []).filter(j => h === 'Both' ? (k === 'Weapon' ? j.allow[0] && j.allow[1] : j.allow[2] && j.allow[3]) : j.allow[idx]);
+  $('arJewel').innerHTML = '<option value="">(no built-in jewel)</option>' + js.map(j => `<option value="${esc(j.name)}">${esc(j.name)} · ${esc(j.tree)} +${j.pts} · ${j.size} slot${j.size > 1 ? 's' : ''}</option>`).join('');
+}
+$('arKind').addEventListener('change', fillRelicJewels);
+$('arHunter').addEventListener('change', fillRelicJewels);
+$('arAdd').addEventListener('click', () => {
+  const line = [$('arKind').value, $('arHunter').value, $('arSlots').value, $('arJewel').value, $('arName').value.replace(/,/g, ' ').trim()].join(',');
+  const t = $('relicText'); t.value = t.value.replace(/\s*$/, '') + '\n' + line + '\n'; t.scrollTop = t.scrollHeight; $('arName').value = '';
+});
+$('openRelics').addEventListener('click', () => { $('relicText').value = META.relicText; relicInfo(); fillRelicJewels(); $('relicImportMsg').textContent = ''; $('dlgRelics').showModal(); });
+$('relicClose').addEventListener('click', () => $('dlgRelics').close());
+$('relicSave').addEventListener('click', async () => {
+  const r = await api('/api/relics', { text: $('relicText').value });
+  META.relics = r.relics; META.relicErrors = r.relicErrors; META.relicText = r.relicText;
+  relicInfo();
+  if (r.saveError) $('relicErrs').innerHTML += '<br>Could not save the file: ' + esc(r.saveError);
+  else if (!(r.relicErrors || []).some(e => /^line \d+/.test(e))) $('dlgRelics').close();
+});
+$('relicImportBtn').addEventListener('click', () => $('relicFile').click());
+$('relicFile').addEventListener('change', async () => {
+  const f = $('relicFile').files[0]; if (!f) return;
+  $('relicImportMsg').textContent = 'Reading ' + f.name + '…';
+  try {
+    const r = await fetch('/api/relics/import', { method: 'POST', body: await f.arrayBuffer() }).then(x => x.json());
+    if (r.error) { $('relicImportMsg').textContent = r.error; return; }
+    const n = (r.relics || []).length;
+    if (!n) { $('relicImportMsg').textContent = `No relics found among ${r.scanned} pieces of gear in ${f.name}.`; return; }
+    const t = $('relicText');
+    const have = new Set(t.value.split('\n').map(l => l.trim()));
+    const add = r.text.split('\n').filter(l => l.trim() && !have.has(l.trim()));
+    if (!add.length) { $('relicImportMsg').textContent = `All ${n} relics in ${f.name} are already in the list.`; return; }
+    t.value = t.value.replace(/\s*$/, '') + '\n#Imported from ' + f.name.replace(/[\r\n]/g, ' ') + '\n' + add.join('\n') + '\n';
+    t.scrollTop = t.scrollHeight;
+    $('relicImportMsg').textContent = `Added ${add.length} relic${add.length === 1 ? '' : 's'} from ${f.name}${add.length < n ? ` (${n - add.length} already listed)` : ''}. Check the hunter types, then Save relics.`;
+  } catch (e) { $('relicImportMsg').textContent = 'Import failed: ' + e.message; }
+  $('relicFile').value = '';
+});
+
+// ---------- relic maker ----------
+const ELEMS = ['Fire', 'Water', 'Thunder', 'Ice', 'Dragon'];
+let MK = [];
+try { MK = JSON.parse(localStorage.getItem('mh4u.maker') || '[]').filter(r => !r.kinsect && r.skill !== 'Readiness').map(r => r.skill === 'All eight' ? { ...r, skill: 'All seven' } : r); } catch (e) { MK = []; }
+function mkSave() { try { localStorage.setItem('mh4u.maker', JSON.stringify(MK)); } catch (e) {} }
+function mkSel(id, label, opts) {
+  return `<label id="l_${id}">${label}<select id="${id}">${opts.map(o => `<option value="${esc(o.v)}"${o.t ? ` title="${esc(o.t)}"` : ''}>${esc(o.l)}</option>`).join('')}</select></label>`;
+}
+function mkBuild() {
+  const M = META.maker, nm = l => l.map(o => ({ v: o.name, l: o.name, t: o.note || '' }));
+  $('mkW').innerHTML =
+    mkSel('mkType', 'Weapon type', M.weaponTypes.map(w => ({ v: w.name, l: w.name, t: `${w.model}; 0x0F: ${w.bonus}` }))) +
+    mkSel('mkColour', 'Colour', []) +
+    mkSel('mkElem', 'Element / status', nm(M.elements)) +
+    mkSel('mkWSkill', 'Skill', M.weaponSkills.map(k => ({ v: k.name, l: k.name, t: k.jewel }))) +
+    mkSel('mkSharp', 'Sharpness', nm(M.sharpness)) +
+    mkSel('mkRaw', 'Raw', nm(M.raw)) +
+    mkSel('mkHone', 'Honing', nm(M.hone)) +
+    mkSel('mkMod', 'Weapon mod', []) +
+    '<button class="btn" id="mkAddW">Add weapon</button>';
+  $('mkA').innerHTML =
+    mkSel('mkPart', 'Armor type', M.armorParts.map(p => ({ v: p, l: p }))) +
+    mkSel('mkModel', 'Model', M.models.map(m => ({ v: m.name, l: `${m.name} (${m.look})` }))) +
+    mkSel('mkASkill', 'Skill', M.armorSkills.map(k => ({ v: k.name, l: k.model ? `${k.name} (${k.model})` : k.name, t: k.jewel })).concat([{ v: 'All seven', l: 'All seven (each on its model)' }])) +
+    '<button class="btn" id="mkAddA">Add armor</button>';
+  const tie = () => {
+    const k = M.armorSkills.find(x => x.name === $('mkASkill').value);
+    if (k && k.model) $('mkModel').value = k.model;
+    $('mkModel').disabled = $('mkASkill').value === 'All seven';
+  };
+  $('mkASkill').addEventListener('change', tie); tie();
+  const kin = () => {
+    const wt = M.weaponTypes.find(w => w.name === $('mkType').value), cv = $('mkColour').value;
+    $('mkColour').innerHTML = wt.colours.map((c, i) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    if (wt.colours.includes(cv)) $('mkColour').value = cv;
+    const mods = M.mods[$('mkType').value];
+    $('l_mkMod').style.display = mods ? '' : 'none';
+    if (mods) $('mkMod').innerHTML = mods.map(o => `<option value="${esc(o.name)}">${esc(o.name)}${o.note ? ' (' + esc(o.note) + ')' : ''}</option>`).join('');
+  };
+  const cbLock = () => {
+    const cb = $('mkType').value === 'Charge Blade', el = ELEMS.includes($('mkElem').value);
+    if (!cb) { $('mkMod').disabled = false; return; }
+    [...$('mkMod').options].forEach(o => { o.disabled = o.value === 'Element' && !el; });
+    if (!el) $('mkMod').value = 'Impact';
+  };
+  $('mkType').addEventListener('change', () => { kin(); cbLock(); }); kin(); cbLock();
+  $('mkElem').addEventListener('change', cbLock);
+  $('mkAddW').addEventListener('click', () => {
+    MK.push({ kind: 'weapon', type: $('mkType').value, colour: $('mkColour').value, element: $('mkElem').value, skill: $('mkWSkill').value,
+      sharpness: $('mkSharp').value, raw: $('mkRaw').value, hone: $('mkHone').value, mod: M.mods[$('mkType').value] ? $('mkMod').value : '' });
+    mkSave(); mkList();
+  });
+  $('mkAddA').addEventListener('click', () => {
+    MK.push({ kind: 'armor', type: $('mkPart').value, model: $('mkModel').value, skill: $('mkASkill').value });
+    mkSave(); mkList();
+  });
+}
+function mkDesc(r) {
+  if (r.kind === 'armor') {
+    const part = r.type === 'All five' ? 'all five parts' : r.type.toLowerCase();
+    if (r.skill === 'All seven' || r.skill === 'All eight') return `All seven armor skills, ${part}, each on its model`;
+    return `${r.model} ${part}, ${r.skill}`;
+  }
+  return `${r.type}, ${r.colour.toLowerCase()}, ${r.element}, ${r.skill}, ${r.sharpness}, raw ${r.raw}, ${r.hone} hone` + (r.mod ? `, ${r.type === 'Charge Blade' && !ELEMS.includes(r.element) ? 'Impact' : r.mod}${{Gunlance: ' shells', 'Switch Axe': ' phial', 'Charge Blade': ' phial', 'Insect Glaive': ' kinsect'}[r.type] || ''}` : '');
+}
+function mkList() {
+  $('mkList').innerHTML = MK.length ? MK.map((r, i) => `<div><span>${esc(mkDesc(r))}</span><button class="x" data-i="${i}" title="Remove">✕</button></div>`).join('')
+    : '<div class="empty">Nothing yet. Pick the options above and press Add weapon or Add armor.</div>';
+  $('mkList').querySelectorAll('.x').forEach(b => b.addEventListener('click', () => { MK.splice(+b.dataset.i, 1); mkSave(); mkList(); }));
+}
+$('openMaker').addEventListener('click', () => {
+  $('makerInfo').innerHTML = `Everything not chosen here follows the guide: max upgrade, 3 sockets with glow, Rare 10, Beshackled, top element or status, 0x0F set by weapon type, Lv 16 armor with 0A resistances. Files go to <code>${esc(META.makerOut)}</code>; in APM open an empty box slot, Edit, then Import each one.`;
+  if (!$('mkType')) mkBuild();
+  mkList(); $('makerErrs').innerHTML = ''; $('makerMade').innerHTML = ''; $('dlgMaker').showModal();
+});
+$('mkClear').addEventListener('click', () => { MK = []; mkSave(); mkList(); });
+$('makerClose').addEventListener('click', () => $('dlgMaker').close());
+$('makerOpen').addEventListener('click', () => api('/api/maker/open', {}));
+$('makerGo').addEventListener('click', async () => {
+  const r = await api('/api/maker', { pieces: MK, addRelics: $('makerAddRelics').checked });
+  $('makerErrs').innerHTML = (r.errors || []).map(esc).join('<br>');
+  $('makerMade').innerHTML = '';
+  if (r.made) {
+    $('makerMade').innerHTML = `Made ${r.made.length} file${r.made.length === 1 ? '' : 's'} in <code>${esc(r.outDir)}</code>` +
+      (r.relicsAdded ? `, and added ${r.relicsAdded} to My relics` : '') + ':<br>' + r.made.map(p => `<code>${esc(p.file)}</code>`).join('<br>');
+    if (r.relics) { META.relics = r.relics; META.relicText = r.relicText; META.relicErrors = r.relicErrors; relicInfo(); }
+  }
+});
+
+// ---------- init ----------
+async function init() {
+  META = await api('/api/meta');
+  const g = $('guild');
+  for (let i = 1; i <= 12; i++) g.add(new Option(i <= 8 ? `HR${i}` : i <= 11 ? `G${i - 8}` : 'All', i));
+  const v = $('village');
+  v.add(new Option('None', 0));
+  for (let i = 1; i <= 10; i++) v.add(new Option(`${i}★`, i));
+  const trees = META.trees.slice().sort();
+  for (const sel of [$('acS1'), $('acS2')]) { if (sel.id === 'acS2') sel.add(new Option('(none)', '')); trees.forEach(t => sel.add(new Option(t, t))); }
+  $('jewelNames').innerHTML = META.decorations.map(d => `<option value="${esc(d)}">`).join('');
+  $('armorNames').innerHTML = META.armor.map(d => `<option value="${esc(d)}">`).join('');
+  if (META.settings) {
+    Object.assign(st, META.settings);
+    if (!Array.isArray(st.skills)) st.skills = [];
+    st.excludeArmor = st.excludeArmor || []; st.excludeDecos = st.excludeDecos || [];
+  }
+  while (st.skills.length < 8) st.skills.push('');
+  writeForm(); segInit('ht', 'hunterType'); segInit('gender', 'gender'); segInit('wslots', 'weaponSlots');
+  renderSkills(); charmInfo(); relicInfo(); updateExCount();
+  setInterval(() => api('/api/heartbeat').catch(() => {}), 20000);
+}
+init();
+</script>
+</body>
+</html>
