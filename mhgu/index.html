@@ -1847,7 +1847,12 @@ function renderExtra(s) {
   for (const n of NESET_FX) ban.add(n);
   // a skill a shown set already gets inside a compound skill isn't extra (Nick): Heat Cancel with Tropic Hunter,
   // Dragon Res +15 and Bio Researcher with Soaratorium Soul
-  for (const r of results) for (const k of r.skills || []) for (const c of compParts(k.name)) ban.add(c);
+  // ...and so is a lower level of the same tree (Critical Eye +1 when Ruthlessness gives Critical Eye +2)
+  for (const r of results) for (const k of r.skills || []) for (const c of compParts(k.name)) {
+    ban.add(c);
+    const cs = skillByName(c);
+    if (cs && cs.pts > 0) for (const o of META.skills) if (o.tree === cs.tree && o.pts > 0 && o.pts <= cs.pts) ban.add(o.name);
+  }
   // a resistance skill a shown set needs to reach the resistance you asked for isn't extra (Nick): leave that
   // element's resistance skills out; another element's (or one no set needs) still counts as extra
   const RESN = ['Fire', 'Water', 'Thunder', 'Ice', 'Dragon'];
