@@ -358,7 +358,7 @@ function openDrop(input) {
   const q = input.value.trim().toLowerCase();
   const all = skillList();
   dropItems = (q ? all.filter(s => s.name.toLowerCase().includes(q) || s.tree.toLowerCase().includes(q)) : all).slice(0, 200);
-  dropIdx = 0;
+  dropIdx = 0; dropNav = false;
   drop.innerHTML = dropItems.map((s, i) => `<div data-i="${i}" class="${i === 0 ? 'on' : ''}" role="option">${esc(s.name)}<span>${esc(s.tree)} ${s.pts}${s.deco ? '' : ' · no jewel'}</span></div>`).join('') || '<div>No skill matches</div>';
   const r = input.getBoundingClientRect();
   drop.style.left = r.left + 'px'; drop.style.top = (r.bottom + 3) + 'px'; drop.style.width = Math.max(r.width, 300) + 'px';
@@ -371,7 +371,9 @@ function pick(i) {
   closeDrop(); renderSkills();
 }
 drop.addEventListener('mousedown', e => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); pick(+d.dataset.i); } });
+let dropNav = false; // the arrow keys moved the highlight since the list opened
 function moveDrop(d) {
+  dropNav = true;
   const els = drop.querySelectorAll('[data-i]'); if (!els.length) return;
   els[dropIdx]?.classList.remove('on'); dropIdx = (dropIdx + d + els.length) % els.length;
   els[dropIdx].classList.add('on'); els[dropIdx].scrollIntoView({ block: 'nearest' });
@@ -389,6 +391,7 @@ function renderSkills() {
     inp.addEventListener('focus', () => { inp.select(); openDrop(inp); });
     inp.addEventListener('input', () => openDrop(inp));
     inp.addEventListener('blur', () => setTimeout(() => {
+      if (!inp.isConnected) return; // the list was redrawn (a skill was picked): this box is gone
       if (dropFor === inp) closeDrop();
       const m = skillByName(inp.value);
       st.skills[i] = m ? m.name : (inp.value.trim() ? st.skills[i] : '');
@@ -397,7 +400,12 @@ function renderSkills() {
     inp.addEventListener('keydown', e => {
       if (e.key === 'ArrowDown') { e.preventDefault(); moveDrop(1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); moveDrop(-1); }
-      else if (e.key === 'Enter') { e.preventDefault(); if (drop.style.display === 'block') pick(dropIdx); else search(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        // an empty box with no arrow-key choice clears the row instead of taking the top skill
+        if (!inp.value.trim() && !dropNav) { closeDrop(); st.skills[i] = ''; inp.blur(); }
+        else if (drop.style.display === 'block') pick(dropIdx); else search();
+      }
       else if (e.key === 'Escape') closeDrop();
     });
     row.querySelector('.x').addEventListener('click', () => { st.skills.splice(i, 1); if (!st.skills.length) st.skills.push(''); renderSkills(); });
