@@ -197,8 +197,9 @@ main { overflow-y: auto; min-height: 0; padding: 14px 18px 30px; }
 .flav .stars i { color: #ddd; font-style: normal; }
 .flav .imm { color: #a33; }
 .sviz { display: grid; grid-template-columns: 30px 1fr; gap: 3px 6px; align-items: center; margin-top: 7px; font: 11px var(--display); color: var(--mute); }
-.sviz .sb { display: flex; height: 10px; background: #e3e7ec; border: 1px solid #9aa5b1; border-radius: 2px; overflow: hidden; }
+.sviz .sb { position: relative; display: flex; height: 10px; background: #e3e7ec; border: 1px solid #9aa5b1; border-radius: 2px; overflow: hidden; }
 .sviz .sb i { display: block; height: 100%; }
+.sviz .sb b { position: absolute; top: -1px; bottom: -1px; width: 0; border-left: 2px dotted #10263b; }
 .sviz .sb i + i { box-shadow: inset 1px 0 0 #0002; }
 .s-red { background: #d8352a; } .s-orange { background: #ef8a22; } .s-yellow { background: #f2d12b; } .s-green { background: #58b83a; }
 .s-blue { background: #2f7de0; } .s-white { background: #fff; } .s-purple { background: #a347e0; }
@@ -598,6 +599,33 @@ function drawSharp() {
     ends.forEach((e, i) => { const hi = Math.min(e, L); if (hi > prev) seg += `<i class="s-${SHARPS[i]}" style="width:${(hi - prev) / FULL * 100}%" title="${SHARPS[i]} ${hi - prev}"></i>`; prev = Math.max(prev, e); });
     return `<span>${k ? '+' + k : 'Base'}</span><div class="sb">${seg}</div>`;
   }).join('');
+  scheduleMarks();
+}
+// a dotted line on each bar where the calculator puts the average sharpness over
+// the hunt, for the skills of the set shown (or your Mandatory Skills), with that
+// many Sharpness levels: Razor Sharp, the style's hits and Absolute Readiness,
+// bounces, the sharpening rhythm, as the DPS numbers use them
+var markT = 0, markSeq = 0;
+function scheduleMarks() {
+  clearTimeout(markT);
+  markT = setTimeout(async () => {
+    const bars = document.querySelectorAll('#cSharpViz .sb');
+    if (!bars.length || besting || running) return;
+    readCalc();
+    if (!st.calc.bar) { bars.forEach(b => b.querySelector('b')?.remove()); return; }
+    const top = (view && view[0]) || results[0];
+    const names = st.tab === 'calc' && top && top.calc && (top.skills || []).length ? top.skills.map(x => x.name) : st.need.map(n => skillByName(n)).filter(Boolean).map(x => x.name);
+    const base = names.filter(n => !/^Sharpness [+-]\d$/.test(n));
+    const seq = ++markSeq;
+    let r;
+    try { r = await api('/api/calc', { calc: JSON.parse(JSON.stringify(st.calc)), sets: [0, 1, 2].map(k => ({ skills: k ? base.concat('Sharpness +' + k) : base, grank: (st.guild || 0) >= 10 })) }); } catch (e) { return; }
+    if (seq !== markSeq || !Array.isArray(r)) return;
+    document.querySelectorAll('#cSharpViz .sb').forEach((b, k) => {
+      b.querySelector('b')?.remove();
+      const v = r[k] && r[k].sharpAvg;
+      if (v > 0) b.insertAdjacentHTML('beforeend', `<b style="left:${Math.min(100, v / 450 * 100)}%"></b>`);
+    });
+  }, 250);
 }
 function pickWeapon() {
   const w = $('cWType').value, r = weaponsOf(w).find(x => x[0] === $('cWeapon').value);
@@ -1216,6 +1244,7 @@ function renderSkills() {
     box.appendChild(row);
   });
   $('addSkill').style.display = skArr().length >= 12 ? 'none' : '';
+  if (typeof scheduleMarks === 'function') scheduleMarks();
 }
 $('addSkill').addEventListener('click', () => { skArr().push(''); renderSkills(); const ins = $('skills').querySelectorAll('input'); ins[ins.length - 1].focus(); });
 window.addEventListener('resize', closeDrop);
@@ -1856,7 +1885,7 @@ function setTab(t) {
   $('skLegend').textContent = st.tab === 'calc' ? 'Mandatory Skills' : 'Skills';
   renderSkills();
 }
-function stopRunning() { running = false; $('go').textContent = 'Search'; $('go').classList.remove('stop'); clearInterval(polling); }
+function stopRunning() { running = false; $('go').textContent = 'Search'; $('go').classList.remove('stop'); clearInterval(polling); scheduleMarks(); }
 async function poll() {
   const s = await api('/api/status');
   $('barFill').style.width = Math.round((s.progress || 0) * 100) + '%';
@@ -2313,6 +2342,7 @@ async function init() {
     calcChanged(); };
   $('cWType').addEventListener('change', () => { const w = WTYPES.find(x => x[0] === $('cWType').value); if (w) $('cBloat').value = w[1]; st.calc.weapon = ''; fillWeapons(); restyle(); applyMonster(); });
   $('cWeapon').addEventListener('change', () => { pickWeapon(); calcChanged(); });
+  document.querySelector('aside').addEventListener('change', () => scheduleMarks()); // style, monster, uptimes...
   $('cMon').addEventListener('change', () => { syncFrenzyBox(); applyMonster(); calcChanged(); });
   $('cFF').addEventListener('change', () => { calcChanged(); });
   $('cE1').addEventListener('change', () => { applyMonster(); });
