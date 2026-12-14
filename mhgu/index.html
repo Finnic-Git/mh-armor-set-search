@@ -196,6 +196,12 @@ main { overflow-y: auto; min-height: 0; padding: 14px 18px 30px; }
 .flav .stars { color: #c98a00; letter-spacing: 1px; }
 .flav .stars i { color: #ddd; font-style: normal; }
 .flav .imm { color: #a33; }
+.sviz { display: grid; grid-template-columns: 30px 1fr; gap: 3px 6px; align-items: center; margin-top: 7px; font: 11px var(--display); color: var(--mute); }
+.sviz .sb { display: flex; height: 10px; background: #e3e7ec; border: 1px solid #9aa5b1; border-radius: 2px; overflow: hidden; }
+.sviz .sb i { display: block; height: 100%; }
+.sviz .sb i + i { box-shadow: inset 1px 0 0 #0002; }
+.s-red { background: #d8352a; } .s-orange { background: #ef8a22; } .s-yellow { background: #f2d12b; } .s-green { background: #58b83a; }
+.s-blue { background: #2f7de0; } .s-white { background: #fff; } .s-purple { background: #a347e0; }
 .bwrow { margin-bottom: 6px; } .bwrow select { width: 100%; }
 .bestbox { background: #eef4fa; border: 1px solid #b9cde0; border-radius: 8px; padding: 10px 14px 12px; margin-bottom: 10px; }
 .bb-head { font: 600 13px var(--display); color: #1f3a56; text-transform: uppercase; letter-spacing: .04em; }
@@ -333,6 +339,7 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
           <label class="f">with +1<select id="cS1"></select></label>
           <label class="f">with +2<select id="cS2"></select></label>
         </div>
+        <div id="cSharpViz" class="sviz" title="The weapon's sharpness bar (Rebalanced and Definitive Edition data), without and with Sharpness +1 / +2"></div>
         <div class="grid2" style="margin-top:7px">
           <label class="f">Element / status<select id="cE1"></select></label>
           <label class="f">Value (as shown)<input id="cE1v" class="txt" type="number"></label>
@@ -575,10 +582,26 @@ function fillWeapons() {
     return `<option value="${esc(r[0])}">${weaponOut(r[0]) ? '⊘ ' : ''}${esc(r[0])}${isDeviant(r) ? ' (Deviant)' : r[6] ? ` (R${r[6]}${r[8] === 'DE' ? ', Definitive Edition' : ''})` : ''} — ${r[1]}${r[2] ? (r[2] > 0 ? ' +' : ' ') + r[2] + '%' : ''}${esc(e)}${r[7] ? ' · ' + esc(r[7]) : ''} · ${'●'.repeat(r[5]) + '○'.repeat(3 - r[5])}</option>`;
   }).join('');
   $('cWeapon').value = weaponsOf(w).some(r => r[0] === cur) ? cur : '';
+  drawSharp();
+}
+// the selected weapon's sharpness bar at +0, +1 and +2 (each level adds 25, up
+// to the bar's full length; the bar spans 450 like the game's)
+function drawSharp() {
+  const box = $('cSharpViz'); if (!box) return;
+  const w = $('cWType').value, bar = ((META.sharpBars || {})[w] || {})[$('cWeapon').value];
+  if (!bar || bar.length < 8 || ['Light Bowgun', 'Heavy Bowgun', 'Bow'].includes(w)) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const ends = bar.slice(0, 7), FULL = 450;
+  box.style.display = '';
+  box.innerHTML = [0, 1, 2].map(k => {
+    const L = Math.min(ends[6], bar[7] + 25 * k);
+    let prev = 0, seg = '';
+    ends.forEach((e, i) => { const hi = Math.min(e, L); if (hi > prev) seg += `<i class="s-${SHARPS[i]}" style="width:${(hi - prev) / FULL * 100}%" title="${SHARPS[i]} ${hi - prev}"></i>`; prev = Math.max(prev, e); });
+    return `<span>${k ? '+' + k : 'Base'}</span><div class="sb">${seg}</div>`;
+  }).join('');
 }
 function pickWeapon() {
   const w = $('cWType').value, r = weaponsOf(w).find(x => x[0] === $('cWeapon').value);
-  if (!r) return;
+  if (!r) { drawSharp(); return; }
   const [name, atk, aff, ele, sh, slots, , extra] = r;
   $('cAtk').value = atk; $('cAff').value = aff;
   if (sh) ['cS0', 'cS1', 'cS2'].forEach((id, i) => $(id).value = SHC[sh[i]] || 'white');
@@ -602,6 +625,7 @@ function pickWeapon() {
     writeMove(styleMove(w, $('cStyle').value, $('cPhial').value));
     $('mShell').value = (SHELLS[k] || [])[(+lv || 1) - 1] || $('mShell').value;
   } else writeMove(styleMove(w, $('cStyle').value, $('cPhial').value));
+  drawSharp();
   // the weapon's slots are used by the armor search too
   const reSearch = st.weaponSlots !== slots && results.length && !running && st.tab !== 'calc';
   st.weaponSlots = slots;
