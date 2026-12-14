@@ -196,11 +196,12 @@ main { overflow-y: auto; min-height: 0; padding: 14px 18px 30px; }
 .flav .stars { color: #c98a00; letter-spacing: 1px; }
 .flav .stars i { color: #ddd; font-style: normal; }
 .flav .imm { color: #a33; }
-.sviz { display: grid; grid-template-columns: 30px 1fr; gap: 3px 6px; align-items: center; margin-top: 7px; font: 11px var(--display); color: var(--mute); }
-.sviz .sb { position: relative; display: flex; height: 10px; background: #e3e7ec; border: 1px solid #9aa5b1; border-radius: 2px; overflow: hidden; }
-.sviz .sb i { display: block; height: 100%; }
-.sviz .sb b { position: absolute; top: -1px; bottom: -1px; width: 0; border-left: 2px dotted #10263b; }
-.sviz .sb i + i { box-shadow: inset 1px 0 0 #0002; }
+#cSharpRow .sb { position: relative; display: none; height: 16px; margin-top: 3px; background: #dfe3e8; border: 1px solid #8f9aa6; border-radius: 3px; overflow: hidden; }
+#cSharpRow.bars .sb { display: flex; }
+#cSharpRow.bars select { display: none; }
+#cSharpRow .sb i { display: block; height: 100%; }
+#cSharpRow .sb i + i { box-shadow: inset 1px 0 0 #0002; }
+#cSharpRow .sb b { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dotted #10263b; }
 .s-red { background: #d8352a; } .s-orange { background: #ef8a22; } .s-yellow { background: #f2d12b; } .s-green { background: #58b83a; }
 .s-blue { background: #2f7de0; } .s-white { background: #fff; } .s-purple { background: #a347e0; }
 .bwrow { margin-bottom: 6px; } .bwrow select { width: 100%; }
@@ -335,12 +336,11 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
           <label class="f" id="cPhialWrap">Phial<select id="cPhial"></select></label>
           <label class="f" style="display:none" title="MHGU shows true attack, so this stays 1 (displayed attack ÷ this = true raw)">Attack divisor<input id="cBloat" class="txt" type="number" step="0.1"></label>
         </div>
-        <div class="grid3" id="cSharpRow">
-          <label class="f">Sharpness<select id="cS0"></select></label>
-          <label class="f">with +1<select id="cS1"></select></label>
-          <label class="f">with +2<select id="cS2"></select></label>
+        <div class="grid3" id="cSharpRow" title="The weapon's sharpness bar (Rebalanced and Definitive Edition data), without and with Sharpness +1 / +2. The dotted line is where the calculator puts your average sharpness over the hunt. Tap a bar to set the colours by hand.">
+          <label class="f">Sharpness<select id="cS0"></select><div class="sb"></div></label>
+          <label class="f">with +1<select id="cS1"></select><div class="sb"></div></label>
+          <label class="f">with +2<select id="cS2"></select><div class="sb"></div></label>
         </div>
-        <div id="cSharpViz" class="sviz" title="The weapon's sharpness bar (Rebalanced and Definitive Edition data), without and with Sharpness +1 / +2"></div>
         <div class="grid2" style="margin-top:7px">
           <label class="f">Element / status<select id="cE1"></select></label>
           <label class="f">Value (as shown)<input id="cE1v" class="txt" type="number"></label>
@@ -588,17 +588,19 @@ function fillWeapons() {
 // the selected weapon's sharpness bar at +0, +1 and +2 (each level adds 25, up
 // to the bar's full length; the bar spans 450 like the game's)
 function drawSharp() {
-  const box = $('cSharpViz'); if (!box) return;
+  const row = $('cSharpRow'); if (!row) return;
   const w = $('cWType').value, bar = ((META.sharpBars || {})[w] || {})[$('cWeapon').value];
-  if (!bar || bar.length < 8 || ['Light Bowgun', 'Heavy Bowgun', 'Bow'].includes(w)) { box.style.display = 'none'; box.innerHTML = ''; return; }
-  const ends = bar.slice(0, 7), FULL = 450;
-  box.style.display = '';
-  box.innerHTML = [0, 1, 2].map(k => {
+  const bars = row.querySelectorAll('.sb');
+  // no bar data (stats typed in by hand, or colours changed by hand): the boxes
+  if (!bar || bar.length < 8 || st.calc.sharpManual) { row.classList.remove('bars'); bars.forEach(b => b.innerHTML = ''); return; }
+  const ends = bar.slice(0, 7), FULL = 450; // the empty end of the bar is drawn to scale
+  row.classList.add('bars');
+  bars.forEach((b, k) => {
     const L = Math.min(ends[6], bar[7] + 25 * k);
-    let prev = 0, seg = '';
-    ends.forEach((e, i) => { const hi = Math.min(e, L); if (hi > prev) seg += `<i class="s-${SHARPS[i]}" style="width:${(hi - prev) / FULL * 100}%" title="${SHARPS[i]} ${hi - prev}"></i>`; prev = Math.max(prev, e); });
-    return `<span>${k ? '+' + k : 'Base'}</span><div class="sb">${seg}</div>`;
-  }).join('');
+    let prev = 0, seg = '', top = '';
+    ends.forEach((e, i) => { const hi = Math.min(e, L); if (hi > prev) { seg += `<i class="s-${SHARPS[i]}" style="width:${(hi - prev) / FULL * 100}%"></i>`; top = SHARPS[i]; } prev = Math.max(prev, e); });
+    b.innerHTML = seg; b.title = `${top[0].toUpperCase() + top.slice(1)} (${L} of ${FULL})`;
+  });
   scheduleMarks();
 }
 // a dotted line on each bar where the calculator puts the average sharpness over
@@ -609,7 +611,7 @@ var markT = 0, markSeq = 0;
 function scheduleMarks() {
   clearTimeout(markT);
   markT = setTimeout(async () => {
-    const bars = document.querySelectorAll('#cSharpViz .sb');
+    const bars = document.querySelectorAll('#cSharpRow.bars .sb');
     if (!bars.length || besting || running) return;
     readCalc();
     if (!st.calc.bar) { bars.forEach(b => b.querySelector('b')?.remove()); return; }
@@ -620,7 +622,7 @@ function scheduleMarks() {
     let r;
     try { r = await api('/api/calc', { calc: JSON.parse(JSON.stringify(st.calc)), sets: [0, 1, 2].map(k => ({ skills: k ? base.concat('Sharpness +' + k) : base, grank: (st.guild || 0) >= 10 })) }); } catch (e) { return; }
     if (seq !== markSeq || !Array.isArray(r)) return;
-    document.querySelectorAll('#cSharpViz .sb').forEach((b, k) => {
+    document.querySelectorAll('#cSharpRow.bars .sb').forEach((b, k) => {
       b.querySelector('b')?.remove();
       const v = r[k] && r[k].sharpAvg;
       if (v > 0) b.insertAdjacentHTML('beforeend', `<b style="left:${Math.min(100, v / 450 * 100)}%"></b>`);
@@ -2350,6 +2352,8 @@ async function init() {
   $('mReset').addEventListener('click', restyle);
   $('sReset').addEventListener('click', () => { for (const [id, k] of STF) $(id).value = CALC_ST[k]; calcChanged(); });
   for (const id of ['cS0', 'cS1', 'cS2']) $(id).addEventListener('input', () => { st.calc.sharpManual = true; });
+// tap a bar to change the colours by hand (the boxes come back; picking a weapon brings the bars back)
+$('cSharpRow').addEventListener('click', e => { if (e.target.closest('.sb')) { e.preventDefault(); $('cSharpRow').classList.remove('bars'); } });
   for (const id of ['calcOn', 'cBloat', 'cAtk', 'cAff', 'cS0', 'cS1', 'cS2', 'cE1', 'cE1v', 'cE2', 'cE2v', 'cHZ', 'cEHZ', 'cFlat', 'cCarts', ...MVF.map(x => x[0]), ...STF.map(x => x[0]), ...UPK.map(uid)]) $(id).addEventListener('input', calcChanged);
   $('best').addEventListener('click', findBest);
   $('autoSharp').addEventListener('change', saveSettings);
