@@ -236,7 +236,24 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
 .tabs { margin: 0 0 10px; display: grid; grid-template-columns: 1fr 1fr; }
 .hint { font-size: 12px; color: var(--mute); margin-top: 4px; min-height: 16px; }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
-@media (max-width: 900px) { body { grid-template-columns: 1fr; overflow: auto; } main { overflow: visible; } #list { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { body { grid-template-columns: 1fr; overflow: auto; } main { overflow: visible; } #list { grid-template-columns: 1fr; } aside { min-height: auto; } .side-scroll { flex: none; overflow: visible; } }
+/* phones (portrait): one piece takes two lines so armor names show, and the
+   PC-only extras (exclude buttons, Copy skills, the weapon-search counts) are hidden */
+@media (max-width: 600px) {
+  .rows { grid-template-columns: 56px auto minmax(0, 1fr); }
+  .rows > .part { grid-row: span 2; align-items: flex-start; padding-top: 4px; }
+  .rows > .pc { grid-column: 2 / -1; border-bottom: 0; }
+  .rows > .pe { display: none; }
+  .rows > .dots { padding-left: 6px; }
+  .rows .nm { font-weight: 600; }
+  .set-head { flex-wrap: wrap; row-gap: 2px; }
+  .set-head .res { order: 9; width: 100%; padding-left: 37px; }
+  .ex, #bestCopy, .bb-pre { display: none !important; }
+  .bestbox { padding: 8px 10px 10px; }
+  .bb-skills { font-size: 16px; gap: 4px 12px; margin: 4px 0; }
+  .bb-sub, .bb-all { font-size: 12.5px; }
+}
+@media (max-height: 500px) and (pointer: coarse) { .ex, #bestCopy, .bb-pre { display: none !important; } }
 .resreq { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: 13px; }
 .resreq span { color: var(--mute); width: 100%; }
 .resreq label { display: inline-flex; align-items: center; gap: 4px; }
@@ -1796,7 +1813,7 @@ function bestBox() {
   const so = r.sharpOpts;
   const wpn = so ? `<div class="bb-head">${r.sharpUsed === 0 ? 'Best set that doesn\'t bounce' : 'Another set that doesn\'t bounce'}</div><div class="bb-skills"><span>${esc(r.weapon)}</span>${rar ? `<span class="bb-rar">${rar}</span>` : ''}</div>
     <div class="bb-sub">Manage Sharpness, top ${so.length}: ${so.map((x, i) => `${i === r.sharpUsed ? `<b>${esc(x.weapon)}</b>` : `<button class="link inl sharpUse" type="button" data-i="${i}" title="Show this set">${esc(x.weapon)}</button>`} (${esc(comboLabel(x.combo))}) ${x.res.dps}`).join(' · ')}</div>` : r.weapon && r.tried ? `<div class="bb-head">${isTop ? 'Best weapon' : 'Another weapon from the search'}</div><div class="bb-skills"><span>${esc(r.weapon)}</span>${rar ? `<span class="bb-rar">${rar}</span>` : ''}</div>
-    <div class="bb-sub">Rated ${r.ranked} weapons${r.skipped ? ` (${r.skipped} excluded)` : ''}; best of ${r.tried.length} exact set searches${r.cut ? `; ${r.cut} more that might do better weren't checked (time limit)` : ''}${r.stopped ? ' (stopped early)' : ''}: ${[...r.tried].filter(t => t.dps != null).sort((a, b) => b.dps - a.dps).slice(0, 4).map(t => `${t.name === r.weapon ? `<b>${esc(t.name)}</b>` : triedRes.has(t.name) ? `<button class="link inl wpick" type="button" data-w="${esc(t.name)}" title="Show this weapon's best set">${esc(t.name)}</button>` : esc(t.name)}${t.me ? ' (+ Mind\'s Eye)' : ''} ${t.dps == null ? '(no set fits)' : t.dps}`).join(' · ')}</div>` : '';
+    <div class="bb-sub"><span class="bb-pre">Rated ${r.ranked} weapons${r.skipped ? ` (${r.skipped} excluded)` : ''}; best of ${r.tried.length} exact set searches${r.cut ? `; ${r.cut} more that might do better weren't checked (time limit)` : ''}${r.stopped ? ' (stopped early)' : ''}: </span>${[...r.tried].filter(t => t.dps != null).sort((a, b) => b.dps - a.dps).slice(0, 4).map(t => `${t.name === r.weapon ? `<b>${esc(t.name)}</b>` : triedRes.has(t.name) ? `<button class="link inl wpick" type="button" data-w="${esc(t.name)}" title="Show this weapon's best set">${esc(t.name)}</button>` : esc(t.name)}${t.me ? ' (+ Mind\'s Eye)' : ''} ${t.dps == null ? '(no set fits)' : t.dps}`).join(' · ')}</div>` : '';
   return `<div class="bestbox">${wpn}
     <div class="bb-skills">${(r.added || []).length ? r.added.map(n => `<span>${withComp(n)}</span>`).join('') : '<span>None needed</span>'}</div>
     ${(() => { const top = (view && view[0]) || results[0], d = r.reDps && top && top.calc && top.calc.dps != null ? top.calc.dps : r.dps; return `<div class="bb-sub"><b>DPS ${d}</b>, ${d >= r.baseDps ? 'up from' : 'vs'} ${r.baseDps} with your skills alone</div>`; })()}
@@ -2005,7 +2022,7 @@ function card(r) {
     const rar = p.rarity ? `<span class="rar" title="Rarity ${rv}">R${rv}</span>` : wr ? `<span class="rar" title="Rarity ${wr}">R${wr}</span>` : '';
     const exb = isArmor ? `<button class="ex" title="Exclude ${esc(p.name)}" aria-label="Exclude ${esc(p.name)}" data-ex="${esc(p.name)}">⊘</button>`
       : p.part === 'Weapon' && wName ? `<button class="ex" title="Exclude ${esc(wName)} (you haven't made it)" aria-label="Exclude ${esc(wName)}" data-exw="${esc(wName)}">⊘</button>` : '';
-    rows.push(`<div class="part${cls}">${p.part}</div><div class="${cls.trim()}" title="${tip}"><span class="nm">${name}</span>${rar}${boxpg}${torso}${alts}</div><div class="dots${cls}" title="● open slot">${dots(p.slots)}</div><div class="jewels${cls}">${jw}</div><div class="${cls.trim()}">${exb}</div>`);
+    rows.push(`<div class="part${cls}">${p.part}</div><div class="pc${cls}" title="${tip}"><span class="nm">${name}</span>${rar}${boxpg}${torso}${alts}</div><div class="dots${cls}" title="● open slot">${dots(p.slots)}</div><div class="jewels${cls}">${jw}</div><div class="pe${cls}">${exb}</div>`);
   }
   const res = r.res.map((v, i) => `${RES[i][0]}${RES[i].slice(1, 3).toLowerCase()} <em class="${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${v}</em>`).join('');
   const extra = (r.skills || []).filter(s => !s.wanted);
