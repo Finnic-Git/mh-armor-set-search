@@ -1371,7 +1371,7 @@ function fillStyles() {
 function writeMove(m) { for (const [id, k] of MVF) $(id).value = m[k] ?? 0; }
 function writeCalc() {
   const c = st.calc;
-  $('calcOn').checked = true; $('cWType').value = c.wtype; fillWeapons(); $('cMon').value = c.monster || ''; $('cFF').disabled = false; $('cFF').checked = !!c.frenzyFever; syncFrenzyBox(); fillStyles(); if (c.style) $('cStyle').value = c.style; fillStyles(); if (c.phial) $('cPhial').value = c.phial;
+  $('calcOn').checked = true; $('cWType').value = c.wtype; fillWeapons(); $('cMon').value = (c.monster === 'Average Monster (dummy)' ? 'Dummy Raw' : c.monster) || ''; $('cFF').disabled = false; $('cFF').checked = !!c.frenzyFever; syncFrenzyBox(); fillStyles(); if (c.style) $('cStyle').value = c.style; fillStyles(); if (c.phial) $('cPhial').value = c.phial;
   $('cBloat').value = c.bloat; $('cAtk').value = c.attack || ''; $('cAff').value = c.affinity;
   ['cS0', 'cS1', 'cS2'].forEach((id, i) => $(id).value = (c.sharp || [])[i] || 'white');
   const e = c.ele || [];
@@ -2364,7 +2364,7 @@ async function init() {
   for (const [n] of WTYPES) $('cWType').add(new Option(n, n));
   for (const id of ['cE1', 'cE2']) for (const e of ELES) $(id).add(new Option(e || '(none)', e));
   $('cMon').add(new Option('(none: use the boxes below)', ''));
-  for (const m of (META.monstersDB || []).slice().sort((a, b) => a.n.localeCompare(b.n))) $('cMon').add(new Option(m.n, m.n));
+  for (const m of (META.monstersDB || []).slice().sort((a, b) => (b.dummy ? 1 : 0) - (a.dummy ? 1 : 0) || (a.dummy ? b.n.localeCompare(a.n) : a.n.localeCompare(b.n)))) $('cMon').add(new Option(m.n, m.n)); // the test dummies first (Raw, then Element)
   for (const id of ['cS0', 'cS1', 'cS2']) for (const s of SHARPS) $(id).add(new Option(s[0].toUpperCase() + s.slice(1), s));
   { const have = new Set(Object.values(META.weaponsDB || {}).flat().map(r => r[0])); st.excludeWeapons = (st.excludeWeapons || []).filter(n => have.has(n)); } // only final weapons are listed now
   if (META.settings && META.settings.calc) st.calc = { ...st.calc, ...META.settings.calc, up: { ...CALC_UP, ...(META.settings.calc.up || {}) }, status: { ...CALC_ST, ...(META.settings.calc.status || {}) } };
