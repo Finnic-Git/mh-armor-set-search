@@ -1585,14 +1585,14 @@ async function findBestIn(flav, cands, skipped, skills, keep, wt, opt = {}) {
   return best.r;
 }
 // "Element, any": one armor set (skills, armor, decorations) for a spread of five
-// weapons, one per element, all with the same weapon slots: you save the set
-// with one of them and swap in another element's weapon (and its weapon-slot
-// jewels) for each fight. Element-specific attack skills are left out. For each
-// slot category (Deviant, 0, 1, 2, 3) the exact searches of its best weapons give
-// candidate sets; each set is scored on the category's best weapon of every
-// element (the average DPS of the five), and the category with the best spread is
-// recommended. Deviants (0 slots) get their own category only when they beat the
-// 0-slot spread by 3%; otherwise they compete inside "0 slots".
+// weapons, one per element, all with the same weapon slots: you save the set with
+// one of them and swap in another element's weapon (and its weapon-slot jewels)
+// for each fight. The set is searched for the best AVERAGE DPS of the five
+// (/api/best with calcSpread), without element-specific attack skills; the five
+// are each element's best weapon of the slot category wearing that set (picked,
+// searched, picked again until they hold). The slot category with the best
+// average is recommended. Deviants (0 slots) get their own category only when they
+// beat the 0-slot spread by 3%; otherwise they compete inside "0 slots".
 let flavEx = []; // skills the builder leaves out for this pick (on top of your exclusions)
 const DEV_BETTER = 1.03;
 async function findBestBySlots(cands, skipped, skills, keep, wt) {
@@ -1601,10 +1601,9 @@ async function findBestBySlots(cands, skipped, skills, keep, wt) {
   const cats = [['Deviant', c => dev(c)], ['0', c => c.slots === 0 && !dev(c)], ['1', c => c.slots === 1], ['2', c => c.slots === 2], ['3', c => c.slots === 3]];
   flavEx = ELS.flatMap(e => [e + ' Atk +1', e + ' Atk +2']);
   const grank = (st.guild || 0) >= 10;
-  // each weapon's calc and elements, read once
   const info = new Map();
-  for (const c of cands) { $('cWeapon').value = c.name; pickWeapon(); readForm(); info.set(c.name, { calc: JSON.parse(JSON.stringify(st.calc)), els: weaponFlav().filter(x => ELS.includes(x)) }); }
-  // the best weapon of each element in a pool, wearing the skills of one set
+  for (const c of cands) { $('cWeapon').value = c.name; pickWeapon(); readForm(); info.set(c.name, { calc: JSON.parse(JSON.stringify(st.calc)), els: weaponFlav().filter(x => ELS.includes(x)), slots: c.slots }); }
+  // each element's best weapon of a pool, wearing one set's skills
   async function spread(pool, setSkills) {
     const best = {};
     for (const c of pool) {
@@ -1615,36 +1614,43 @@ async function findBestBySlots(cands, skipped, skills, keep, wt) {
     const vals = ELS.filter(e => best[e]).map(e => best[e].dps);
     return { best, avg: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : 0, n: vals.length };
   }
-  const got = [], allTried = [], allRes = new Map();
+  // the set with the best average over the pool's five element picks
+  async function runSpread(pool, what) {
+    let sp = await spread(pool, skills), res = null;
+    for (let it = 0; it < 3 && besting; it++) {
+      const els = ELS.filter(e => sp.best[e]);
+      if (!els.length) return null;
+      const calcs = els.map(e => info.get(sp.best[e].name).calc);
+      $('status').textContent = `${what}: searching one set for ${els.map(e => sp.best[e].name).filter((n, k, a) => a.indexOf(n) === k).join(', ')}…`;
+      const body = JSON.parse(JSON.stringify({ ...st, excludeSkills: (st.excludeSkills || []).concat(flavEx), expand: [], onlyArmor: [], skills, calc: calcs[0], calcSpread: calcs, weaponSlots: info.get(sp.best[els[0]].name).slots, bestSec: 30 * TSCALE }));
+      const r = await api('/api/best', body).catch(e => ({ error: e.message }));
+      if (r.error) return res;
+      const sp2 = await spread(pool, r.skills);
+      const same = ELS.every(e => (sp2.best[e] || {}).name === (sp.best[e] || {}).name);
+      if (!res || sp2.n > res.sp.n || (sp2.n === res.sp.n && sp2.avg > res.sp.avg)) res = { res: r, sp: sp2 };
+      sp = sp2;
+      if (same) break; // the picks hold for this set
+    }
+    return res;
+  }
+  const got = [];
   try {
     for (const [cat, f] of cats) {
       if (!besting) break;
       const pool = cands.filter(f);
       if (!pool.length) continue;
-      $('status').textContent = `${cat === 'Deviant' ? 'Deviant weapons' : cat + '-slot weapons'}: building sets…`;
-      const r = await findBestIn('element', pool, 0, skills, keep, wt, { want: 3, moreMs: 0 });
-      const sets = [...triedRes.entries()];
-      for (const [k, v] of sets) allRes.set(k, v);
-      allTried.push(...(r.tried || []));
-      if (r.error || !sets.length) continue;
-      $('status').textContent = `${cat === 'Deviant' ? 'Deviant weapons' : cat + '-slot weapons'}: rating each element's best weapon…`;
-      let top = null;
-      for (const [name, res] of sets) {
-        const sp = await spread(pool, res.skills);
-        if (!top || sp.n > top.sp.n || (sp.n === top.sp.n && sp.avg > top.sp.avg)) top = { name, res, sp };
-      }
-      got.push({ cat, pool, ...top });
+      const x = await runSpread(pool, cat === 'Deviant' ? 'Deviant weapons' : cat + '-slot weapons');
+      if (x) got.push({ cat, pool, ...x });
     }
     // Deviants beat the 0-slot spread by less than 3%: they join "0 slots"
     const d = got.find(g => g.cat === 'Deviant'), z = got.find(g => g.cat === '0');
-    if (d && z && !(d.sp.avg >= z.sp.avg * DEV_BETTER)) {
+    if (d && z && !(d.sp.avg >= z.sp.avg * DEV_BETTER) && besting) {
       const pool = z.pool.concat(d.pool);
-      const a = await spread(pool, z.res.skills), b = await spread(pool, d.res.skills);
-      const pick = b.avg > a.avg ? { name: d.name, res: d.res, sp: b } : { name: z.name, res: z.res, sp: a };
-      got.splice(got.indexOf(d), 1); Object.assign(z, pick, { cat: '0', pool });
+      const x = await runSpread(pool, '0-slot and Deviant weapons');
+      got.splice(got.indexOf(d), 1);
+      if (x && x.sp.avg >= z.sp.avg) Object.assign(z, x, { pool });
     }
   } finally { flavEx = []; }
-  triedRes = allRes;
   if (!got.length) { $('cWeapon').value = keep; pickWeapon(); readForm(); return { error: 'No set fits the skills you need with any elemental ' + wt + '.' }; }
   const lab = g => g.cat === 'Deviant' ? 'Deviant' : g.cat === '0' ? '0 slots' : g.cat + (g.cat === '1' ? ' slot' : ' slots');
   const win = got.reduce((a, b) => (b.sp.n > a.sp.n || (b.sp.n === a.sp.n && b.sp.avg > a.sp.avg) ? b : a));
@@ -1654,7 +1660,7 @@ async function findBestBySlots(cands, skipped, skills, keep, wt) {
   const show = ELS.map(e => win.sp.best[e]).find(Boolean);
   $('cWeapon').value = show.name; pickWeapon(); readForm(); saveSettings();
   r.dps = show.dps; r.reDps = true; r.baseDps = ((await api('/api/calc', { calc: st.calc, sets: [{ skills, grank }] }))[0] || {}).dps ?? r.baseDps;
-  r.weapon = show.name; r.tried = allTried; r.ranked = cands.length; r.skipped = skipped; r.stopped = !besting; r.cut = 0;
+  r.weapon = show.name; r.tried = []; r.ranked = cands.length; r.skipped = skipped; r.stopped = !besting; r.cut = 0;
   r.spread = { label: lab(win), avg: win.sp.avg, picks: ELS.filter(e => win.sp.best[e]).map(e => ({ el: e, name: win.sp.best[e].name, dps: win.sp.best[e].dps, dev: isDeviant(row[win.sp.best[e].name]) })),
     others: got.filter(g => g !== win).map(g => ({ label: lab(g), avg: g.sp.avg, n: g.sp.n })) };
   return r;
@@ -1664,7 +1670,7 @@ async function findBest() {
   if (running) return;
   readForm();
   const flav = $('cFlav').value;
-  if ($('autoSharp').checked) {
+  if ($('autoSharp').checked && flav !== 'element') { // (Element, any weighs sharpness itself, for the whole spread)
     // build with Manage Sharpness from the start (one step instead of two)
     if (!st.calc.monster) { $('status').textContent = 'Pick a monster first.'; return; }
     if (!flav && !st.calc.attack) { $('status').textContent = 'Pick a weapon first.'; return; }
@@ -1680,7 +1686,8 @@ async function findBest() {
     let r; try { r = await findBestWeapon(flav); } catch (e) { r = { error: e.message }; }
     besting = false; $('best').textContent = 'Build the highest-DPS set';
     if (r.error) { $('status').textContent = r.error; return; }
-    if (!meMode) r = await withMindsEye(r, st.need.map(n => skillByName(n)).filter(Boolean).map(s => s.name));
+    if (r.spread) { /* one set for the whole spread: no per-weapon Mind's Eye swap */ }
+    else if (!meMode) r = await withMindsEye(r, st.need.map(n => skillByName(n)).filter(Boolean).map(s => s.name));
     else r.meNote = r.meCount ? `Mind's Eye was added for the ${r.meCount === 1 ? 'weapon that bounces' : r.meCount + ' weapons that bounce'} in the sharpness they spend 20%+ of the hunt in (you still aim for the weak spots at the same rate).` : 'No weapon here bounces in the sharpness it spends most of the hunt in, so none needed Mind\'s Eye.';
     dmgSort = true; lastBest = r; r.winner = true; if (r.noMe) r.noMe.winner = true; triedRes.set(r.weapon, r);
     bestNote = `Built in ${((Date.now() - t0) / 1000).toFixed(0)} s.`;
@@ -1947,12 +1954,12 @@ function bestBox() {
   const so = r.sharpOpts;
   const wpn = so ? `<div class="bb-head">${r.sharpUsed === 0 ? 'Best set that doesn\'t bounce' : 'Another set that doesn\'t bounce'}</div><div class="bb-skills"><span>${esc(r.weapon)}</span>${rar ? `<span class="bb-rar">${rar}</span>` : ''}</div>
     <div class="bb-sub">Manage Sharpness, top ${so.length}: ${so.map((x, i) => `${i === r.sharpUsed ? `<b>${esc(x.weapon)}</b>` : `<button class="link inl sharpUse" type="button" data-i="${i}" title="Show this set">${esc(x.weapon)}</button>`} (${esc(comboLabel(x.combo))}) ${x.res.dps}`).join(' · ')}</div>` : r.weapon && r.tried ? `<div class="bb-head">${isTop ? 'Best weapon' : 'Another weapon from the search'}</div><div class="bb-skills"><span>${esc(r.weapon)}</span>${rar ? `<span class="bb-rar">${rar}</span>` : ''}</div>
-    <div class="bb-sub${r.spread ? ' bb-pre' : ''}"><span class="bb-pre">Rated ${r.ranked} weapons${r.skipped ? ` (${r.skipped} excluded)` : ''}; best of ${r.tried.length} exact set searches${r.cut ? `; ${r.cut} more that might do better weren't checked (time limit)` : ''}${r.stopped ? ' (stopped early)' : ''}${r.spread ? '.' : ': '}</span>${r.spread ? '' : [...r.tried].filter(t => t.dps != null).sort((a, b) => b.dps - a.dps).slice(0, 4).map(t => `${t.name === r.weapon ? `<b>${esc(t.name)}</b>` : triedRes.has(t.name) ? `<button class="link inl wpick" type="button" data-w="${esc(t.name)}" title="Show this weapon's best set">${esc(t.name)}</button>` : esc(t.name)}${t.me ? ' (+ Mind\'s Eye)' : ''} ${t.dps == null ? '(no set fits)' : t.dps}`).join(' · ')}</div>` : '';
+    <div class="bb-sub${r.spread ? ' bb-pre' : ''}"><span class="bb-pre">Rated ${r.ranked} weapons${r.skipped ? ` (${r.skipped} excluded)` : ''}${r.spread ? '' : `; best of ${r.tried.length} exact set searches`}${r.cut ? `; ${r.cut} more that might do better weren't checked (time limit)` : ''}${r.stopped ? ' (stopped early)' : ''}${r.spread ? '.' : ': '}</span>${r.spread ? '' : [...r.tried].filter(t => t.dps != null).sort((a, b) => b.dps - a.dps).slice(0, 4).map(t => `${t.name === r.weapon ? `<b>${esc(t.name)}</b>` : triedRes.has(t.name) ? `<button class="link inl wpick" type="button" data-w="${esc(t.name)}" title="Show this weapon's best set">${esc(t.name)}</button>` : esc(t.name)}${t.me ? ' (+ Mind\'s Eye)' : ''} ${t.dps == null ? '(no set fits)' : t.dps}`).join(' · ')}</div>` : '';
   return `<div class="bestbox">${wpn}
     <div class="bb-skills">${(r.added || []).length ? r.added.map(n => `<span>${withComp(n)}</span>`).join('') : '<span>None needed</span>'}</div>
     ${r.spread ? `<div class="bb-sub"><b>${esc(r.spread.label)}</b> (${r.spread.picks.map(x => `${esc(x.name)} <span style="color:var(--mute)">${x.el.toLowerCase()}${x.dev && r.spread.label !== 'Deviant' ? ' Deviant' : ''}</span>`).join(' · ')}) · ${r.spread.avg} average${r.spread.others.length ? `<span class="bb-pre"> · ${r.spread.others.map(o => `${esc(o.label)} ${o.avg}${o.n < 5 ? ` (${o.n} elements)` : ''}`).join(' · ')}</span>` : ''}</div>` : ''}
     ${(() => { const top = (view && view[0]) || results[0], d = r.reDps && top && top.calc && top.calc.dps != null ? top.calc.dps : r.dps; return `<div class="bb-sub"><b>DPS ${d}</b>, ${d >= r.baseDps ? 'up from' : 'vs'} ${r.baseDps} with your skills alone</div>`; })()}
-    ${r.bounce ? `<div class="bb-sub" style="color:var(--warn,#b45309)">${esc(r.bounce)}${r.bounceLink || r.noMe ? ` <button class="link inl" id="manageSharp" type="button">Manage Sharpness</button>` : ''}${r.noMe ? ` <button class="link inl" id="meRemove" type="button">Remove Mind's Eye</button>` : ''}${r.meBack ? ` You removed Mind's Eye. <button class="link inl" id="meBackBtn" type="button">Add it back</button>` : ''}</div>` : ''}
+    ${r.bounce ? `<div class="bb-sub" style="color:var(--warn,#b45309)">${esc(r.bounce)}${(r.bounceLink || r.noMe) && !r.spread ? ` <button class="link inl" id="manageSharp" type="button">Manage Sharpness</button>` : ''}${r.noMe ? ` <button class="link inl" id="meRemove" type="button">Remove Mind's Eye</button>` : ''}${r.meBack ? ` You removed Mind's Eye. <button class="link inl" id="meBackBtn" type="button">Add it back</button>` : ''}</div>` : ''}
     ${r.sharpNone ? '<div class="bb-sub">Manage Sharpness: no set that stops the bouncing fits your skills.</div>' : ''}
     ${r.meNote ? `<div class="bb-sub">${esc(r.meNote)}</div>` : ''}
     <button class="link" id="bestCopy" type="button">Copy all skills to Set search</button>
