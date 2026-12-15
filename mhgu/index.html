@@ -1977,8 +1977,12 @@ function setTab(t) {
   renderSkills();
 }
 function stopRunning() { running = false; $('go').textContent = 'Search'; $('go').classList.remove('stop'); clearInterval(polling); scheduleMarks(); }
+let polling2 = false;
 async function poll() {
-  const s = await api('/api/status');
+  if (polling2) return; // a slower engine (the web app): one status check at a time
+  polling2 = true;
+  let s; try { s = await api('/api/status'); } finally { polling2 = false; }
+  if (!running) return; // an earlier check already finished this search
   $('barFill').style.width = Math.round((s.progress || 0) * 100) + '%';
   if (!s.done) { $('status').textContent = `Searching… ${s.found} set${s.found === 1 ? '' : 's'} so far, ${s.elapsed.toFixed(1)} s`; return; }
   stopRunning();
