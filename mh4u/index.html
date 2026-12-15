@@ -11,7 +11,7 @@
 <script src="shim.js"></script>
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>MH4U Armor Set Search</title>
 <style>
 :root {
@@ -64,7 +64,9 @@ select:hover, .combo input:hover, .txt:hover { border-color: #b9c3cd; }
 .combo { position: relative; }
 .combo .pts { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 12px var(--display); color: var(--mute); pointer-events: none; }
 .combo input { padding-right: 82px; }
-.drop { position: fixed; z-index: 50; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(30,45,60,.18); max-height: 320px; overflow-y: auto; padding: 4px; display: none; }
+.drop { position: fixed; z-index: 50; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(30,45,60,.18); max-height: 320px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; padding: 4px; display: none; }
+/* phones and tablets: 16px text in boxes, so iOS doesn't zoom in when you start typing */
+@media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
 .drop div { padding: 4px 8px; border-radius: 5px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
 .drop div span { color: var(--mute); font-size: 12px; white-space: nowrap; }
 .drop div.on { background: var(--gem-soft); }
@@ -378,7 +380,7 @@ function openDrop(input) {
   dropIdx = 0; dropNav = false;
   drop.innerHTML = dropItems.map((s, i) => `<div data-i="${i}" class="${i === 0 ? 'on' : ''}" role="option">${esc(s.name)}<span>${esc(s.tree)} ${s.pts}${s.deco ? '' : ' · no jewel'}</span></div>`).join('') || '<div>No skill matches</div>';
   const r = input.getBoundingClientRect();
-  drop.style.left = r.left + 'px'; drop.style.top = (r.bottom + 3) + 'px'; drop.style.width = Math.max(r.width, 300) + 'px';
+  drop.style.left = r.left + 'px'; drop.style.top = (r.bottom + 3) + 'px'; drop.style.width = Math.max(120, Math.min(Math.max(r.width, 300), window.innerWidth - r.left - 8)) + 'px'; drop.scrollLeft = 0;
   drop.style.display = 'block';
 }
 function closeDrop() { drop.style.display = 'none'; dropFor = null; }
