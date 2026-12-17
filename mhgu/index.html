@@ -474,6 +474,8 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
 <dialog id="dlgEx"><div class="dlg">
   <h3>Exclude monsters, armor, jewels, skills or weapons</h3>
   <p>Anything excluded is left out of every search until you bring it back. Use this for pieces and jewels you haven't unlocked or don't want to make.</p>
+  <h4>Game version</h4>
+  <label><input type="checkbox" id="exNoDE"> No Definitive Edition: leave out its monsters, armor, weapons and jewels (for a save played without the mod)</label>
   <h4>Monsters</h4>
   <div class="exrow2">
     <input id="exMon" class="txt" placeholder="Monster you haven't hunted yet (e.g. Crimson Fatalis)" autocomplete="off">
@@ -522,7 +524,7 @@ const CALC_ST = { poisonThr: 250, poisonDmg: 300, blastThr: 150, blastDmg: 100, 
 const CALC_UP = { enragedLow: 35, enragedG: 55, latent: 40, full: 60, red: 15, low: 5, mid: 20, status: 5 };
 const st = { guild: 13, village: 10, weaponSlots: 3, gender: 1, hunterType: 1, skills: Array(8).fill(''),
   sort: 'maxdef', charmMode: 'mine', maxResults: 1000, allowEvent: true, allowArena: true, allowJP: false,
-  allowGunnerHelms: false, allowBad: false, excludeArmor: [], excludeMonsters: [], excludeDecos: [], excludeSkills: [], excludeWeapons: [], minRes: [0, 0, 0, 0, 0], minDef: 0,
+  allowGunnerHelms: false, allowBad: false, noDE: false, excludeArmor: [], excludeMonsters: [], excludeDecos: [], excludeSkills: [], excludeWeapons: [], minRes: [0, 0, 0, 0, 0], minDef: 0,
   calc: { on: false, wtype: 'Long Sword', style: 'Valor', phial: '', bloat: 1, attack: 0, affinity: 0, sharp: ['white', 'white', 'white'],
     weapon: '', monster: '', ele: [{ type: '', value: 0 }, { type: '', value: 0 }], hz: 45, ehz: 25, ehzEle: null, flat: 22, carts: 0, up: { ...CALC_UP }, move: null, status: { ...CALC_ST } } };
 // class multipliers (displayed attack / true raw) and a rough average motion value per weapon type
@@ -2403,6 +2405,14 @@ async function init() {
     if (!Array.isArray(st.skills)) st.skills = [];
     st.excludeMonsters = st.excludeMonsters || []; { const m = new Set(st.excludeMonsters.map(n => n.replace(/ \((Low|High) Rank\)$/, ''))); st.excludeMonsters = [...m].filter(n => !(n.endsWith(' (G Rank)') && m.has(n.slice(0, -9)))); } /* v82's "Amatsu (High Rank)" -> "Amatsu" (which covers G Rank too) */ st.excludeArmor = st.excludeArmor || []; st.excludeDecos = st.excludeDecos || []; st.excludeSkills = st.excludeSkills || []; st.excludeWeapons = st.excludeWeapons || [];
   }
+  if (!META.settings && (window.ASS_APP || {}).noDE) st.noDE = true; // the web app's vanilla copy starts without DE
+  st.noDE = !!st.noDE;
+  if (st.noDE) { // a save without the Definitive Edition: its weapons and monsters aren't listed (its armor and jewels: the server, noDE)
+    for (const t of Object.keys(META.weaponsDB || {})) META.weaponsDB[t] = META.weaponsDB[t].filter(r => r[8] !== 'DE');
+    META.monstersDB = (META.monstersDB || []).filter(m => !m.de);
+  }
+  $('exNoDE').checked = st.noDE;
+  $('exNoDE').addEventListener('change', async e => { st.noDE = e.target.checked; readForm(); await api('/api/settings', st).catch(() => {}); location.reload(); });
   while (st.skills.length < 8) st.skills.push('');
   if (!Array.isArray(st.need)) st.need = [];
   while (st.need.length < 4) st.need.push('');
