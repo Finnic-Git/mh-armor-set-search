@@ -984,7 +984,9 @@ const EXTRACT_FIX = { 'Gogmazios': { 'Thorax': ['Back', 'Chest'], 'Belly, Front 
 // it's built on (shown as "as ..."); only Shah Dalamadur needs it now that the MH4U tables are in
 const EXTRACT_AS = { 'Shah Dalamadur': 'Dalamadur', 'Black Gravios': 'Gravios', 'Monoblos': 'Diablos', 'Black Diablos': 'Diablos', 'Crimson Fatalis (4U)': 'Crimson Fatalis', 'Stygian Zinogre': 'Zinogre',
   'Tigerstripe Zamtrios': 'Zamtrios', 'Tidal Najarala': 'Najarala', 'Desert Seltas Queen': 'Seltas Queen', 'Shrouded Nerscylla': 'Nerscylla', 'Desert Seltas': 'Seltas',
-  'Red Khezu': 'Khezu', 'Blue Yian Kut-Ku': 'Yian Kut-Ku', 'Purple Gypceros': 'Gypceros', 'Pink Rathian': 'Rathian', 'Azure Rathalos': 'Rathalos' };
+  'Red Khezu': 'Khezu', 'Blue Yian Kut-Ku': 'Yian Kut-Ku', 'Purple Gypceros': 'Gypceros', 'Pink Rathian': 'Rathian', 'Azure Rathalos': 'Rathalos',
+  'Ash Kecha Wacha': 'Kecha Wacha', 'Berserk Tetsucabra': 'Tetsucabra', 'Brute Tigrex': 'Tigrex', 'Molten Tigrex': 'Tigrex', 'Emerald Congalala': 'Congalala',
+  'Oroshi Kirin': 'Kirin', 'Plum Daimyo Hermitaur': 'Daimyo Hermitaur', 'Rusted Kushala Daora': 'Kushala Daora', 'White Monoblos': 'Monoblos' };   // DE 6.0 variants (v142)
 const EXT_NAME = { R: 'Red', W: 'White', O: 'Orange', G: 'Green' };
 const extKind = t => { t = t.toLowerCase().replace(/\((left|right|enraged|inflated|blade)\)/g, '').replace(/\b(2|left|right)\b/g, '').trim();
   if (/torso \(back\)|^back(?! leg)|spine|hump|dorsal|back fin/.test(t)) return 'back';
