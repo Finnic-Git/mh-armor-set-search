@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MHGU modded weapon trees</title>
+<meta name="claude:search" content="Weapon trees for the weapons the Definitive Edition mod adds to Monster Hunter Generations Ultimate, one tab per weapon type. Each tree shows forge and upgrade paths with rarity, attack, element, affinity, slots, sharpness and the materials for every step. Similar to a game wiki's weapon tree pages.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MHGU Trees">
+<meta name="theme-color" content="#1a120c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe8,#17130f);--panel:light-dark(#fff,#221c16);--ink:light-dark(#1d1712,#efe6da);--mute:light-dark(#6e6256,#a89a8a);--line:light-dark(#e1d6c8,#3a3027);--ember:#e2571c;--ember2:light-dark(#fbe2d4,#3d2216)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.tab{font-family:"Barlow Condensed",Barlow,sans-serif}
+.scroll{overflow-x:auto}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#1a120c;color:#f6ead9;border-bottom:4px solid var(--ember)}
+header .in{max-width:1240px;margin:auto;padding:22px 16px 0}
+header h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+header p{margin:6px 0 14px;color:#cdbca6;max-width:70ch}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+.tab{flex:none;background:none;border:0;color:#cdbca6;font-size:18px;padding:10px 12px;min-height:44px;cursor:pointer;border-radius:6px 6px 0 0}
+.tab[aria-selected=true]{background:var(--ember);color:#fff}
+.tab:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+</style>
+<header><div class="in">
+<h1>Modded MHGU weapon trees</h1>
+<p>Every weapon Definitive Edition 6.0.1 adds, read from the mod's own files: what you forge, what it upgrades into, and the materials for each step.</p>
+<div class="tabs" id="tabs" role="tablist"></div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.bar input{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px;flex:1 1 260px}
+.bar label{display:flex;gap:6px;align-items:center;color:var(--mute);min-height:44px}
+.sum{color:var(--mute);font-size:14px}
+.tree{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.tree h2{margin:0;font-size:22px;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tree h2 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.row{display:grid;grid-template-columns:minmax(0,2.4fr) 44px 52px minmax(0,1.3fr) 48px 44px minmax(90px,1.4fr);gap:8px;align-items:center;padding:7px 14px;border-top:1px solid var(--line);cursor:pointer}
+.row:first-of-type{border-top:0}
+.row:hover{background:var(--ember2)}
+.row.hit{background:var(--ember2)}
+.nm{display:flex;align-items:center;gap:6px}
+.nm .ind{flex:none;color:var(--mute);font-size:13px;white-space:pre}
+.nm b{font-weight:600;overflow-wrap:anywhere}
+.tag{font-size:12px;padding:1px 6px;border-radius:4px;background:var(--ember);color:#fff;flex:none}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.ele{font-size:14px}
+.sh{height:10px;display:flex;border-radius:2px;overflow:hidden;background:light-dark(#ddd,#333)}
+.sh i{display:block;height:100%}
+.sh .hc{opacity:.35}
+.mats{display:none;padding:4px 14px 10px;font-size:14px;color:var(--mute);border-top:1px dashed var(--line)}
+.row.open+.mats{display:block}
+.mats span{color:var(--ink)}
+.head{font-size:13px;color:var(--mute);cursor:default;background:none!important}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr) 40px 48px;}.row .ele,.row .sl,.row .af,.row .shc{display:none}.head .ele,.head .sl,.head .af,.head .shc{display:none}}
+footer{max-width:1240px;margin:auto;padding:8px 16px 40px;color:var(--mute);font-size:14px}
+</style>
+<main>
+<div class="bar"><input id="q" type="search" placeholder="Find a weapon, monster or material" aria-label="Search"><label><input type="checkbox" id="mats"> Show all materials</label><span class="sum" id="sum"></span></div>
+<div id="out"><p>Loading the weapon data…</p></div>
+</main>
+<footer>
+<p>Click a weapon to see its materials: forge materials for the first weapon of each tree, upgrade materials for the rest. Attack and element are the values in the mod's tables, the same numbers MHGU-ASS uses. The sharpness bar shows base sharpness; the faded end is what Handicraft adds. Trees are grouped by the monster file that adds them, which sometimes holds a related variant's weapons too.</p>
+<p><a href="../" style="color:inherit">← Armor Set Search apps</a> · Saved to your Home Screen, this page works offline.</p>
+<p>Not yet included: the Magnet Spike and Tonfa mod. Its weapons live inside its plugin file, and so far only the Tonfa names and forge recipes have been decoded.</p>
+</footer>
+
+<script>
+{
+const RC={1:'#bdbdbd',2:'#a98be0',3:'#d6c04a',4:'#e58aa2',5:'#5fb35a',6:'#4f86e0',7:'#dd5544',8:'#3fb8b8',9:'#e09a48',10:'#9b5de5',11:'#9b5de5'};
+const SC=['#d33','#f80','#ee3','#3b3','#36f','#fff','#a3f'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,cur='Great Sword';
+try{cur=localStorage.getItem('mhguTreeTab')||cur}catch(e){}
+const tabs=document.getElementById('tabs'),out=document.getElementById('out'),q=document.getElementById('q'),allm=document.getElementById('mats'),sum=document.getElementById('sum');
+function sharp(b){
+  if(!b)return '';
+  const L0=b[7],max=L0+50,parts=[];let prev=0;
+  for(let i=0;i<7;i++){const end=Math.min(b[i],max);if(end>prev){parts.push([i,prev,end]);prev=end}}
+  return '<div class="sh" title="Sharpness">'+parts.map(([i,a,e])=>{
+    const vis=Math.max(0,Math.min(e,L0)-a),hc=(e-a)-vis;
+    return (vis?`<i style="width:${vis/max*100}%;background:${SC[i]}"></i>`:'')+(hc?`<i class="hc" style="width:${hc/max*100}%;background:${SC[i]}"></i>`:'')}).join('')+'</div>';
+}
+function matsTxt(n){
+  const m=n.create||n.upgrade; if(!m)return '';
+  return (n.create?'Forge: ':'Upgrade: ')+m.map(([a,q])=>`<span>${esc(a)}</span> ×${q}`).join(', ');
+}
+function render(){
+  if(!D)return;
+  [...tabs.children].forEach(t=>t.setAttribute('aria-selected',t.dataset.t===cur));
+  const list=D[cur],by=new Map(list.map(n=>[n.id,n]));
+  const term=q.value.trim().toLowerCase();
+  const roots=list.filter(n=>n.par==null);
+  let html='',trees=0,shown=0;
+  for(const r of roots){
+    const rows=[];
+    const walk=(n,d)=>{rows.push([n,d]);n.kids.forEach(k=>by.has(k)&&walk(by.get(k),d+1))};
+    walk(r,0);
+    const match=n=>!term||(n.name+' '+n.mon+' '+(n.create||n.upgrade||[]).map(x=>x[0]).join(' ')).toLowerCase().includes(term);
+    if(term&&!rows.some(([n])=>match(n)))continue;
+    trees++;shown+=rows.length;
+    const last=rows[rows.length-1][0];
+    html+=`<section class="tree"><h2>${esc(r.name)} <small>${esc(r.mon)} · ${rows.length} step${rows.length>1?'s':''} · ends at ${esc(last.name)}</small></h2>`;
+    html+=`<div class="row head"><span>Weapon</span><span class="num">Rare</span><span class="num">Atk</span><span class="ele">Element / type</span><span class="num af">Aff</span><span class="num sl">Slots</span><span class="shc">${['Bow','Light Bowgun','Heavy Bowgun'].includes(cur)?'':'Sharpness'}</span></div>`;
+    for(const [n,d] of rows){
+      const ele=n.ele.map(([e,v])=>`${esc(e)} ${v}`).join(', ')+(n.extra?(n.ele.length?' · ':'')+esc(n.extra):'');
+      const open=allm.checked?' open':'',hit=term&&match(n)?' hit':'';
+      html+=`<div class="row${open}${hit}" tabindex="0"><span class="nm"><span class="ind">${d?'  '.repeat(d-1)+'└ ':''}</span><b style="color:${RC[n.rare]||'inherit'}">${esc(n.name)}</b>${n.create&&d?'<span class="tag">forge</span>':''}</span><span class="num">${n.rare>10?'X':n.rare}</span><span class="num">${n.atk}</span><span class="ele">${ele||'—'}</span><span class="num af">${n.aff?n.aff+'%':'0%'}</span><span class="num sl">${'◯'.repeat(n.slots)||'—'}</span><span class="shc">${sharp(n.bar)}</span></div><div class="mats">${matsTxt(n)}${n.create&&n.upgrade?'<br>Upgrade: '+n.upgrade.map(([a,q])=>`<span>${esc(a)}</span> ×${q}`).join(', '):''}</div>`;
+    }
+    html+='</section>';
+  }
+  out.innerHTML=html||'<p>No weapons match.</p>';
+  sum.textContent=`${trees} trees, ${shown} weapons`;
+}
+out.addEventListener('click',e=>{const r=e.target.closest('.row:not(.head)');if(r)r.classList.toggle('open')});
+out.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('row')){e.preventDefault();e.target.classList.toggle('open')}});
+tabs.addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;cur=t.dataset.t;try{localStorage.setItem('mhguTreeTab',cur)}catch(_){}render()});
+q.addEventListener('input',render);allm.addEventListener('change',render);
+fetch('data.json').then(r=>r.json()).then(d=>{
+  D=d;if(!D[cur])cur=Object.keys(D)[0];
+  tabs.innerHTML=Object.keys(D).map(t=>`<button class="tab" role="tab" data-t="${esc(t)}">${esc(t)} <small>${D[t].length}</small></button>`).join('');
+  render();
+}).catch(()=>{out.innerHTML='<p>Couldn’t load the weapon data.</p>'});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('claude:export',e=>{if(!D)return;const rows=[];for(const t in D)for(const n of D[t])rows.push({Type:t,Weapon:n.name,Monster:n.mon,Rare:n.rare,Attack:n.atk,Element:n.ele.map(x=>x.join(' ')).join(', '),Affinity:n.aff,Slots:n.slots,'Upgrades from':n.par==null?'':(D[t].find(x=>x.id===n.par)||{}).name,Materials:(n.create||n.upgrade||[]).map(x=>x[0]+' x'+x[1]).join(', ')});e.detail.setRows('#out',rows)});
+}
+</script>
+</body>
+</html>
