@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MHGU modded weapon guides</title>
+<meta name="claude:search" content="Controls and move lists for the modded weapons and styles in Nick's MHGU Recomp copies: the Chinese Frontier mod's six Extreme Styles (Great Sword, Long Sword, Sword and Shield, Dual Blades, Gunlance, Switch Axe), its Magnet Spike and Tonfa, the English Accel Axe, and Irinull's Magnet Spike and Tonfa for the Definitive Edition copy. Buttons are shown for the Steam Deck with the left bumper and trigger swapped, or as Switch labels.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MHGU Moves">
+<meta name="theme-color" content="#1a120c">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe8,#17130f);--panel:light-dark(#fff,#221c16);--ink:light-dark(#1d1712,#efe6da);--mute:light-dark(#6e6256,#a89a8a);--line:light-dark(#e1d6c8,#3a3027);--ember:#e2571c;--ember2:light-dark(#fbe2d4,#3d2216);--chip:light-dark(#2a231d,#3a3129);--chipink:#f4ece2;--gold:light-dark(#9a6a12,#f0b850)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px 0}
+h1{font-size:20px;margin:0 0 2px;letter-spacing:.2px}
+.sub{color:var(--mute);font-size:13px;margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--panel);color:var(--ink);padding:7px 12px;font:600 14px system-ui;cursor:pointer}
+.seg button.on{background:var(--ember);color:#fff}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px system-ui;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--ember2);border-color:var(--ember);color:var(--ink)}
+nav .grp{flex:none;align-self:center;color:var(--mute);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;padding:0 2px 0 6px}
+main{max-width:860px;margin:0 auto;padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 6px;margin-bottom:14px}
+h2{font-size:22px;margin:0 0 2px}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--ember);text-transform:uppercase;letter-spacing:.6px}
+.intro{color:var(--mute);margin:4px 0 10px;font-size:15px}
+h3{font-size:15px;margin:16px 0 6px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
+td.in{width:46%;padding-right:10px}
+tr:first-child td{border-top:0}
+.k{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--chip);color:var(--chipink);font:700 13px system-ui;vertical-align:-1px;margin:0 1px;white-space:nowrap}
+.k.sh{border-radius:6px;min-width:30px}
+.k.st{border-radius:6px;background:transparent;color:var(--ink);border:1.5px solid var(--mute)}
+.k.sp{background:var(--ember);color:#fff;border-radius:6px}
+.note{font-size:14px;color:var(--mute)}
+ul{margin:4px 0 10px;padding-left:20px}
+li{margin:3px 0}
+.stats{overflow-x:auto}
+.stats table{font-size:14px;min-width:420px}
+.stats td,.stats th{padding:5px 6px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
+.stats th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;border-top:0}
+.map td{padding:6px 4px}
+.foot{color:var(--mute);font-size:13px;margin:6px 0 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>MHGU modded weapon guides</h1>
+  <p class="sub">Controls for the weapons and styles your Recomp copies add.</p>
+  <div class="row">
+    <div class="seg" id="mode"><button data-m="deck" class="on">Steam Deck</button><button data-m="switch">Switch labels</button></div>
+    <span class="note" id="modeNote"></span>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main id="main"></main>
+<script>
+// Inputs are written with the game's own (Switch) buttons and drawn as the Steam Deck's buttons:
+// the Recomp places face buttons by position, and Nick's Steam Input layout swaps the left bumper and trigger.
+const DECK = {X:'Y', A:'B', B:'A', Y:'X', R:'R1', ZR:'R2', L:'L2', ZL:'L1', SP:'⧉ View', MINUS:'⧉ View', PLUS:'☰ Menu'};
+const SWITCH = {X:'X', A:'A', B:'B', Y:'Y', R:'R', ZR:'ZR', L:'L', ZL:'ZL', SP:'−', MINUS:'−', PLUS:'+'};
+const STICK = {STICK:'stick', STICK_U:'stick ↑', STICK_D:'stick ↓', STICK_L:'stick ←', STICK_R:'stick →', STICK_LR:'stick ←/→', STICK_LRD:'stick ←/→/↓', DTAP:'stick ⇉ ⇉', RSTICK:'right stick'};
+let mode = 'deck';
+try { mode = localStorage.getItem('guideMode') || 'deck'; } catch (e) {}
+
+const SHARED_DASH = ['{DTAP}', 'Unsheathed dash (push the stick the same way twice, back to center in between)'];
+
+const W = [
+{id:'keys', group:'', name:'Buttons', title:'How the buttons read', tag:'Start here', intro:'Every move is listed with the buttons you press on the Steam Deck: the Recomp places the face buttons by position (the Switch layout), and your Steam Input layout swaps L1 and L2. Tap "Switch labels" at the top to see the buttons the mod guides use.', key:true},
+
+{id:'gs', group:'Frontier copy: Extreme Styles', name:'Great Sword', title:'Great Sword: Extreme Style', tag:'Frontier copy · Style',
+ intro:'Pick it under Switch Style in the equipment box. Frontier Great Sword moves with GU\'s jumping slash. The Valor gauge and Valor sheathe are off in this style.',
+ sec:[
+ ['Draw attacks (weapon sheathed)', [
+  ['Walking {X}','Draw side sweep (works with Punish Draw / Critical Draw)'],
+  ['Moving, {R}+{X}','Draw vertical slash'],
+  ['Moving, {R}+hold {X}','Draw charged slash'],
+  ['{X}+{A}','Draw rising slash']]],
+ ['Basic moves', [
+  ['{X}','Vertical slash'],
+  ['Hold {X}','Charged slash (up to 3 levels; aim with the stick, up to 22.5°)'],
+  ['{A}','Side sweep'],
+  ['{X}+{A}','Rising slash'],
+  ['Hold {X}+{A}','Charged rising slash (up to 4 levels)'],
+  ['After a rising slash, {X}+{A}','Forward slash'],
+  ['After a vertical slash, {X}','Finishing vertical slash (aim up to 45°)'],
+  ['In the air, {X}','Jumping slash; tap {X} just before landing for a finishing slash']]],
+ ['Guard and counters', [
+  ['{R}','Perfect guard (raised the way you walk, or the way you face with the stick centered)'],
+  ['Right after a perfect guard, {X}','Guard downslash'],
+  ['Right after a perfect guard, {A}','Guard side sweep'],
+  ['{SP}','Radiant Blade: light waves at the best-hitting part (needs 3 perfect guards against monster attacks; uses no sharpness)'],
+  ['During a charge or attack, tap {ZR}','Immovable: shrug off flinches (costs a roll\'s stamina; you still take damage)']]],
+ ['Unsheathed dash', [
+  SHARED_DASH,
+  ['While dashing, {X}','Dash slash'],
+  ['While dashing, hold {X}+{A}','Charged rising slash'],
+  ['While dashing, {B} / {Y}','Roll / sheathe']]]],
+ notes:['The charged rising slash is strongest when released at level 4.','Up to three Hunter Arts; they can also be used while dashing or braking.','The perfect guard makes you briefly invulnerable; from 10 frames after a block you can guard again.']},
+
+{id:'ls', group:'Frontier copy: Extreme Styles', name:'Long Sword', title:'Long Sword: Extreme Style', tag:'Frontier copy · Style',
+ intro:'Spirit slashes and parries, plus a slash gauge that powers the Release combo.',
+ sec:[
+ ['Basic moves', [
+  ['{X}','Vertical slash'],
+  ['{STICK}+{X}','Step slash'],
+  ['{STICK}+{A}','Thrust'],
+  ['Standing {A}','Piercing thrust'],
+  ['{X}+{A}','Evading slash'],
+  ['After an evading slash, {STICK_U}+{X}','Step follow-up']]],
+ ['Spirit slashes and parry', [
+  ['{R}','Spirit slash'],
+  ['Repeat {R}','Spirit combo'],
+  ['Hold {R}','Spirit release slash (needs half the spirit gauge)'],
+  ['Standing, hold {A}','Power piercing thrust (needs a full spirit gauge)'],
+  ['{ZR}','Parry'],
+  ['After a parry, {X} / {A}','Instant slash / parry thrust'],
+  ['{SP}','Release combo (uses the slash gauge: more gauge, more slashes)']]],
+ ['Unsheathed dash', [
+  SHARED_DASH,
+  ['While dashing, {X} / {A}','Vertical slash / thrust'],
+  ['While dashing, hold {R}','Dash charged slash'],
+  ['While dashing, {Y}','Sheathe'],
+  ['In the air, {X} / {R}','Jumping slash / jumping spirit slash']]]],
+ notes:['Slash hits and successful parries fill the slash gauge.','The Release combo empties the slash gauge; the fuller it is, the longer the combo.']},
+
+{id:'sns', group:'Frontier copy: Extreme Styles', name:'Sword & Shield', title:'Sword & Shield: Extreme Style', tag:'Frontier copy · Style',
+ intro:'Fast slash chains, shield bash flurries and evasive attacks.',
+ sec:[
+ ['Basic moves', [
+  ['{X}','Downslash'],
+  ['Repeat {X}','Sword and shield combo'],
+  ['Mid-combo, {R}+{X}','Chain slashes'],
+  ['Standing {A}','Jumping double slash'],
+  ['{STICK}+{A}','Round slash'],
+  ['{X}+{A}','Leaping slash']]],
+ ['Guard and shield', [
+  ['{R}','Guard'],
+  ['While guarding, {X}','Upslash'],
+  ['{R}+{A}','Shield bash flurry'],
+  ['During the bash, repeat {A}','Standing shield bash'],
+  ['During the bash, {STICK_U}+{A}','Advancing shield bash']]],
+ ['Evasion and dash', [
+  ['After an attack, {B}','Short backhop'],
+  ['After an attack, {STICK}+{B}','Directional step'],
+  ['After a slash, {STICK_LRD}+{R}+{B}','Evasive attack'],
+  ['After a leaping slash, {X}+{A}','Evasive attack'],
+  SHARED_DASH,
+  ['While dashing, {X} / {A}','Jumping round slash / dash shield bash']]]],
+ notes:['The round slash and the Round Force Slash Hunter Art send out a vacuum wave.']},
+
+{id:'db', group:'Frontier copy: Extreme Styles', name:'Dual Blades', title:'Dual Blades: Extreme Style', tag:'Frontier copy · Style',
+ intro:'Demon mode with two release stages, aerial dance slashes and a sharpening strike.',
+ sec:[
+ ['Basic moves', [
+  ['{X}','Downslash'],
+  ['Repeat {X}','Chain slashes'],
+  ['{A}','Roundslash'],
+  ['Mid-combo, {X}+{A}','Lateral slash'],
+  ['{SP}','Blade strike: restores sharpness and briefly stops bounces (can follow a slash or slide)']]],
+ ['Demon mode', [
+  ['Weapon drawn, {R}','Demon mode'],
+  ['As Demon mode starts, hold {R}','True Demon release, then Extreme Demon release'],
+  ['In Demon mode, {X}+{A}','Demon Dance'],
+  ['During the Dance, {X}+{A}','Dance whirlwind (while released)'],
+  ['In Extreme Demon release, {A}','Rising slash'],
+  ['While released, standing or walking {B}','Forward evading slash'],
+  ['While released, after an attack {STICK}+{B}','Directional evading slash'],
+  ['In Demon mode, {R}','Leave Demon mode']]],
+ ['Dash and aerial dance', [
+  SHARED_DASH,
+  ['While dashing, {X} / {A}','Upward slash / aerial dance slashes'],
+  ['While released, dash then {B}','Forward evading slash'],
+  ['Extreme Demon, in the air {X}+{A}','Aerial dance slashes'],
+  ['After the aerial slashes hit, {A}','Aerial finisher']]]],
+ notes:['True Demon release can carry on into Extreme Demon release.','The Extreme Demon forward evading slash chains twice, and can start again after it ends.','A full gauge while released powers up your slashes.']},
+
+{id:'gl', group:'Frontier copy: Extreme Styles', name:'Gunlance', title:'Gunlance: Extreme Style', tag:'Frontier copy · Style',
+ intro:'Shell boost, heat-vent steps, an Element Blade and three Wyvern\'s Fire variants.',
+ sec:[
+ ['Thrusts and guard', [
+  ['{X}','Forward thrust'],
+  ['{STICK}+{X}','Step thrust'],
+  ['{X}+{A}','Rising slash'],
+  ['Sheathed, {X} / {X}+{A}','Draw thrust / draw wide slash'],
+  ['{R}','Guard'],
+  ['While guarding, {Y} or {SP}','Power guard'],
+  ['{R}+{X}, then {X}, {X}','Guard thrust ×3'],
+  ['After a rising slash, {X}','Upward thrust'],
+  ['While guarding, {B}','Shell boost (a shell-powered dash)']]],
+ ['Shelling and reloading', [
+  ['{A}','Shell'],
+  ['After a guard thrust, {A} (can keep holding {R})','Angled shell'],
+  ['After a rising slash, {A}','Upward shell'],
+  ['After a wide slash, {A} (can keep holding {R})','Full burst'],
+  ['Standing or guarding, {R}+{A}','Reload'],
+  ['After shelling, {R}+{A}','Quick reload'],
+  ['While dashing, {R}+{A}','Dash reload']]],
+ ['Movement and evasion', [
+  ['{B}','Backstep'],
+  ['After a thrust, {STICK_LR}+{B}','Side step'],
+  ['After a thrust, {STICK_D}+{B}','Long backstep'],
+  ['During a side step or short backstep, {B}','Heat-vent step'],
+  ['After a shell boost, {X} / {A} (can keep holding {R})','Wide slash / shell'],
+  SHARED_DASH,
+  ['While dashing, let go of the stick','Brake (you can guard once it ends)'],
+  ['While dashing, {X}+{A} / {A}','Dash wide slash / dash shell']]],
+ ['Element Blade and Wyvern\'s Fire', [
+  ['{SP}','Activate Element Blade'],
+  ['With Element Blade active, {A}','Charged shell'],
+  ['{R}+{X}+{A}','Wyvern\'s Fire'],
+  ['Horizontal aim: {STICK_LR}','Fine-tune the direction'],
+  ['High-angle aim: {STICK_U} / {STICK_D}','Fine-tune the elevation'],
+  ['While Wyvern\'s Fire prepares, {A}','Add a charge'],
+  ['Stop adding charges','Blast Wyvern Cannon'],
+  ['When empty or fully loaded, {A}','Ultimate Wyvern Cannon']]]],
+ notes:['Element Blade: the orange bar shows how long it lasts; the blue bar must fill before you can use it again.','Activating it refills and locks your sharpness.','A gunlance with no element fires impact shells instead of elemental ones.']},
+
+{id:'sa', group:'Frontier copy: Extreme Styles', name:'Switch Axe', title:'Switch Axe: Extreme Style', tag:'Frontier copy · Style',
+ intro:'An axe that fills a gauge for a light-sword mode, with an absorbing guard and charged rampage slashes.',
+ sec:[
+ ['Axe mode', [
+  ['{X}','Vertical slash'],
+  ['{STICK}+{X}','Step slash'],
+  ['{A}','Side slash'],
+  ['{X}+{A}','Rising slash'],
+  ['After a rising slash, repeat {A}','Wild swings'],
+  ['{ZR}','Absorbing guard']]],
+ ['Sword mode', [
+  ['{SP}','Sword stance'],
+  ['From the stance, {SP}','Morph'],
+  ['Mid-combo, {SP}','Morph slash'],
+  ['{X}','Sword vertical slash'],
+  ['Repeat {A}','Sword chain slashes'],
+  ['{X}+{A}','Element discharge thrust'],
+  ['After the thrust, {A}','Continue the discharge'],
+  ['After the thrust, {X}','Full absorbing discharge']]],
+ ['Charging and dash', [
+  ['Weapon drawn, hold {R}','Charge'],
+  ['While charging, {STICK}','Move while charging'],
+  ['After charging, let go of {R} or press {X}','Rampage slash'],
+  ['During the rampage slash, repeat {X}','Endless rampage slash'],
+  ['While charging, hold {R}+{A}','Charged rising slash'],
+  ['Mid-combo, {STICK_LRD}+{X}+{A}','Diagonal slash'],
+  SHARED_DASH,
+  ['While dashing, {X} / {A}','Dash spinning slash / dash rising slash']]]],
+ notes:['Axe hits and successful absorbing guards fill the sword gauge.','A full sword gauge lets you enter Sword mode; when it runs out you go back to the axe.']},
+
+{id:'ms', group:'Frontier copy: new weapons', name:'Magnet Spike', title:'Magnet Spike (Frontier mod)', tag:'Frontier copy · Weapon',
+ intro:'Two forms, Cutting and Impact, plus a magnet gun for pulling yourself to the monster, pushing away and pinning it.',
+ get:{text:'Shop or Smithy: page past the vanilla weapon types to "Magnet Spike". Equip it from Manage Equipment. In the Switch Style screen, {X} opens the in-game controls guide; it is also in the Hunter\'s Notes.',
+  tables:[{name:'Prototype Magnet Spike α', how:'Buy 300z, or forge for 150z + Potion ×1. Each upgrade: Potion ×1 and 200–800z.',
+   cols:['Lv','Attack','Slots'], rows:[[1,100,0],[2,110,0],[3,140,1],[4,170,1],[5,210,1],[6,240,2],[7,270,2],[8,300,3]], foot:'Raw, 0% affinity. Lv 8: purple 20 (Handicraft +1/+2: 45/70).'},
+  {name:'幻影神威 (Phantom Kamui)', how:'Rarity 9, forge only. Forge: Meldspar Ore ×5, Purecrystal ×1, Drgbone Artifact ×1. Lv 2: ×8, ×2, ×2. Lv 3: ×10, ×3, ×3.',
+   cols:['Lv','Attack','Slots'], rows:[[1,300,3],[2,320,3],[3,335,3]], foot:'Raw, 0% affinity. Lv 3: white 20 (Handicraft +1/+2: purple 5/30). The name is Chinese in game.'}]},
+ sec:[
+ ['Basics', [
+  ['Sheathed, moving {X}','Draw slash'],
+  ['Sheathed, {X}+{A}','Impact draw'],
+  ['Weapon drawn, {SP}','Switch Cutting / Impact form'],
+  ['{X} / {A} / {X}+{A}','Cutting slashes or Impact strikes, by form'],
+  SHARED_DASH]],
+ ['Guard and magnetic moves', [
+  ['Cutting form, {ZR}','Guard counter'],
+  ['Impact form, {ZR}','Perfect guard'],
+  ['After a perfect guard, {X}','Guard assault'],
+  ['{R}+{X}','Magnetic double slash / double swing'],
+  ['{R}+{Y} / {R}+{A} / {R}+{B}','Magnetic dodge left / right / back'],
+  ['{R}+{X}+{A}','Magnetic assault']]],
+ ['Magnet gun', [
+  ['Hold {ZL}','Aim'],
+  ['While aiming, {A}','Fire a magnet marker'],
+  ['Red reticle, {ZL}+{X}','Magnetic approach (pull yourself in)'],
+  ['Blue reticle, {ZL}+{B}','Magnetic repel (push away)'],
+  ['During the approach, {X}','Vertical drop slash / swing'],
+  ['During the approach, {B}','Emergency landing']]],
+ ['Magnetic Pin and Magnetise', [
+  ['During a magnetic double, {R}+{X}+{A}','Start a Magnetic Pin'],
+  ['Land next to a flashing monster on the ground','The pin can interrupt its ground attack'],
+  ['Rotate the {STICK} and mash {X} / {A}','Hold the pin longer'],
+  ['At the finisher prompt, {ZR}','Pin finisher'],
+  ['With the magnet gauge full, {R}+{SP}','Magnetise (power-up)']]]],
+ notes:['The magnetic dodges get longer with Evasion Distance; Evasion +1/+2 add invincibility frames.','Hunter Arts can be used while dashing or braking.']},
+
+{id:'tf', group:'Frontier copy: new weapons', name:'Tonfa', title:'Tonfa (Frontier mod)', tag:'Frontier copy · Weapon',
+ intro:'Long and short reach, charged thrusts, an EX gauge for special dodges, and Ryuki that builds up on one part until you detonate it. Comes with Frontier\'s Fighting King effect built in.',
+ get:{text:'Shop or Smithy: "Tonfa", after the vanilla weapon types. Switching to it from a bowgun takes off gunner armor.',
+  tables:[{name:'Prototype Tonfa', how:'Buy 300z, or forge for 150z + Potion ×1. Each upgrade: Potion ×1 and 200–800z (7 Potions in all).',
+   cols:['Stage','Lv','Attack','Top sharpness','Slots'], rows:[['Low Rank',1,100,'green 20',0],['Low Rank',2,110,'green 105',0],['Late Low',3,140,'blue 25',1],['High Rank',4,170,'blue 35',1],['Late High',5,210,'blue 45',1],['Early G',6,240,'blue 55',2],['Mid/late G',7,290,'white 40',2],['G endgame',8,320,'purple 20',3]], foot:'0% affinity. Lv 8 with Handicraft +1/+2: purple 45/70.'},
+  {name:'死兆･加利 (Death Sign Gari)', how:'Rarity 10, from G-rank Tigrex. Forge: Tigrex Cortex ×3, Tigrex Hardclaw ×2, Tigrex Shard ×4. Lv 2: Hardclaw ×3, Hardfang ×2, Shard ×4. Lv 3: Hardfang ×4, Cortex ×4, Maw ×1. Lv 4: Mantle ×1, Hardclaw ×5, Hardfang ×3, Maw ×2. Costs 750,000z to forge, then 1M, 1.5M and 2M.',
+   cols:['Lv','Attack','Affinity','Slots'], rows:[[1,280,'−15%',3],[2,300,'−15%',3],[3,320,'−15%',3],[4,340,'−15%',3]], foot:'Purple sharpness curve. The name is Chinese in game; item names here are the save editor\'s and may read slightly differently in game.'}]},
+ sec:[
+ ['Basics', [
+  ['Sheathed, moving {X} / {X}+{A}','Long / short draw attack'],
+  ['{X} / {A}','Basic combos'],
+  ['On the 2nd hit of a combo, hold {X}','Charged thrust (let go of {X} to fire)'],
+  ['While charging, {R}','EX charged thrust (uses EX)'],
+  ['{R}+{X} / {R}+{A}','Switch to long / short reach'],
+  ['{X}+{A} or {SP}','Ryuki Pierce (detonates Ryuki built up on one part)']]],
+ ['Guard and evasion', [
+  ['{R}','Guard'],
+  ['Sheathed, {R}+{X}+{A}','Draw guard'],
+  ['{B}','Step dodge'],
+  ['{R}+{B}','Jump evade'],
+  ['While guarding, {STICK_D}+{B}','Jump backwards'],
+  ['In the air, {B}','Air dodge'],
+  ['In the air, {X}','Aerial combo'],
+  ['In the air, {A}','Spinning attack / hover kick']]],
+ ['EX and dash', [
+  ['{R}+{Y}','EX dodge (needs EX)'],
+  ['{R}+{SP}','Sengoku Kenbu flurry'],
+  SHARED_DASH,
+  ['While dashing, {Y}','Sheathe'],
+  ['When knocked into the air, {B}','Recover']]]],
+ notes:['Hitting the same part builds Ryuki; once it is full you can detonate it.','EX moves use the EX gauge.','Holding the item button gives the face buttons back to the item bar.']},
+
+{id:'aa', group:'Frontier copy: new weapons', name:'Accel Axe', title:'Accel Axe (English port)', tag:'Frontier copy · Weapon',
+ intro:'A jet-powered axe from Monster Hunter Explore: a fuel gauge for jet moves, an Accel gauge for Burst mode, and dashes that hit harder the faster you go. Every combo step needs its own press, and you can buffer the next one.',
+ get:{text:'Shop or Smithy: "Accel Axe". Every axe can be bought for 300z or forged for 150z + Potion ×1; each upgrade costs Potion ×1 and a fee.',
+  tables:[{name:'The six axes', how:'Final level shown first; attack, element and affinity at each level.',
+   cols:['Axe','Rarity','Element','Attack by level','Affinity','Slots'],
+   rows:[['Prototype Accel Axe',1,'—','110 · 140 · 180 · 220 · 260 · 300 · 330','0%','1·1·2·2·2·3·3'],
+   ['Blaze Accel Axe',4,'Fire 240 · 320 · 420','170 · 230 · 310','0%','1·2·2'],
+   ['Volt Accel Axe',6,'Thunder 280 · 360 · 450','200 · 270 · 320','10% · 15% · 15%','2·2·3'],
+   ['Apex Frostfang Accel Axe',7,'Ice 300 · 420','220 · 310','20% · 25%','2·2'],
+   ['Apex Hellfire Accel Axe',10,'Fire 400 · 480','300 · 340','10% · 15%','3·3'],
+   ['Apex Skyrend Accel Axe',10,'—','320 · 350','20% · 25%','3·3']], foot:'From the English port\'s weapon table.'}]},
+ sec:[
+ ['Draw attacks', [
+  ['{X}','Draw'],
+  ['{STICK}+{X}','Draw vertical slash'],
+  ['{X}+{A}','Draw burst combo'],
+  ['{R}+{X}','Lunging slash'],
+  ['{R}+{X}+{A}','Jet dash']]],
+ ['Combos', [
+  ['{X} → {X} → {X}','Triple slash; then {A} for a jet upswing'],
+  ['{A} → {A}','Burst combo → jet upswing'],
+  ['{A} → {X} → {X}','Burst combo → sweep → heavy slash'],
+  ['{R}+{X}','Dash slash (twice in a row at most, 10 fuel each); then {X} sweep or {A} jet upswing'],
+  ['{R}+{X}+{A}','Spinning slashes (20 fuel)']]],
+ ['Jet dash', [
+  ['{DTAP} within 0.5 s','Jet dash'],
+  ['Tap {R}','Re-jet: regain speed and change direction'],
+  ['Faster dash','Stronger follow-up attacks (+10% for the first 0.8 s, +5% to 1.4 s)'],
+  ['At the slowest speed','Stamina starts to drain'],
+  ['While dashing, {X} / {A}','Lunging slash / spinning slashes'],
+  ['While dashing, {Y}','Sheathe on the move'],
+  ['Let go of the stick','Stop with the weapon drawn'],
+  ['Dash off a ledge','Aerial attacks']]],
+ ['Back hop and aerial moves', [
+  ['{R}+{A}','Jet back hop'],
+  ['{R}+{B}','Jet jump'],
+  ['In the air, {X}','Vertical slash'],
+  ['In the air, {A}','Falling spin slash'],
+  ['In the air, {R}+{X}','Aerial dash slash (twice per jump)']]],
+ ['Charging and Burst', [
+  ['Top bar (fuel)','Refills when the triple slash hits'],
+  ['Bottom bar (Accel)','Builds up when burst attacks hit'],
+  ['Hold {X}+{A}','Charge; let go to release'],
+  ['After a lunging slash, hold {X}+{A}','Charge'],
+  ['After an upswing, hold {X}+{A}','Faster charge'],
+  ['While charging, {R}','Spinning slashes'],
+  ['Accel gauge full, {SP}','Enter Burst'],
+  ['During Burst, neutral {X}+{A}','Apex Grand Spin'],
+  ['Fully charged, hold {ZR}','Grand Spin (with a full Accel gauge or during Burst)']]]],
+ notes:['Getting hit cancels a buffered input and any attack not yet thrown.','Knockdowns and getting up are GU\'s own; once you can move again, {R}+{A} jet back hop works again.']},
+
+{id:'de-tf', group:'DE copy: Irinull\'s mod (v0.6.0)', name:'Tonfa (DE)', title:'Tonfa (Irinull\'s mod)', tag:'DE copy · Weapon',
+ intro:'A different Tonfa from the Frontier copy\'s: craft it from the Tonfa smithy category (16th, weapon page 3, next to the Magnet Spike).',
+ sec:[
+ ['Gauges', [
+  ['Top blue row','EX (dodge) gauge: spent by EX Evade, the EX charge release and Sengoku Kenbu; kept when the timer runs out'],
+  ['Bottom red/yellow row','Combo gauge: fills on hits, +4% attack per bar (up to +20% at 5 bars); empties when the timer ring runs out'],
+  ['Short mode ({R}+{A})','Faster gauge fill (×1.2), +4% attack, quick close-range strikes'],
+  ['Long mode ({R}+{X})','Longer reach, +11% attack, +1 KO per hit, long charge attacks']]],
+ ['Drawing, modes and defense', [
+  ['Sheathed, {X}','Standing draw'],
+  ['Sheathed, moving {X}','Moving draw attack'],
+  ['Weapon drawn, {Y}','Sheathe'],
+  ['{R}+{X} / {R}+{A}','Long mode / Short mode'],
+  ['{B} + {STICK} (ground or air)','Directional step (can double-step)'],
+  ['{ZR} + {STICK}','EX Evade (spends 1 EX bar; stick centered = forward)'],
+  ['Hold {R}','Guard'],
+  ['—','Guard points come on automatically during 12 of the attacks']]],
+ ['Ground attacks', [
+  ['{X} → {X} → {X} …','Basic combo'],
+  ['{A} → {A}','Kick / alternate combo'],
+  ['Hold {X}, let go at the level you want','Thrust charge (Lv 1/2/3)'],
+  ['Hold {X} first, press {R}, then let go','EX charge release (spends 1 EX bar)'],
+  ['{X}+{A} (ground or air)','Ryuki finisher: detonates Ryuki on the head, body or tail'],
+  ['{R}+{X}+{A}','Sengoku Kenbu → Kaihou (drains EX in a flurry ending in a blast)']]],
+ ['Aerial combat', [
+  ['{R}+{B}','Jump / vault evade'],
+  ['In the air, {X} → {X} → {X}','Aerial bounce combo'],
+  ['In the air, {B} + {STICK}','Air step'],
+  ['In the air, {ZR} + {STICK}','Air EX Evade (spends 1 EX bar)'],
+  ['In the air, {A} / {R}+{X} / {R}+{A} / {X}+{A}','Aerial mode, glide and fast landing routes']]]],
+ notes:['The unsheathed dash is switched off in this version.','The camera (right stick) works during every Tonfa move.','If you use GU Control Type 2 or 3 (guard on ZR), EX Evade moves to {R}.']},
+
+{id:'de-ms', group:'DE copy: Irinull\'s mod (v0.6.0)', name:'Magnet Spike (DE)', title:'Magnet Spike (Irinull\'s mod)', tag:'DE copy · Weapon',
+ intro:'A different Magnet Spike from the Frontier copy\'s: craft it from the Magnet Spike smithy category (15th, weapon page 3). Sheathing resets it to Cutting form.',
+ sec:[
+ ['Drawing and switching', [
+  ['{X}','Standing draw'],
+  ['Sheathed, moving {X}','Cutting draw attack'],
+  ['Sheathed, hold {R}, press {X}+{A}','Draw into Impact guard'],
+  ['Weapon drawn, {Y}','Sheathe (outside a combo)'],
+  ['{B}','Roll'],
+  ['Sheathed, hold {R} + move, then {B}','Sprinting roll'],
+  ['Drawn, neutral {MINUS}','Switch Cutting / Impact'],
+  ['During a horizontal attack\'s follow-up, {MINUS}','Transform attack'],
+  ['In a jump, {X}','Aerial attack']]],
+ ['Cutting form', [
+  ['{X} → {X} → {X}','Vertical → upslash → vertical 2 ({X}+{A} for the upslash)'],
+  ['{A} → {A} → {A}','Horizontal 1 → 2 → 3'],
+  ['After vertical 2 or horizontal 3, {X}+{A}','Finishing slash (an extra magnetised hit)'],
+  ['{R}+{X}','Magnetic double slash'],
+  ['Neutral, {R}+{X}+{A}','Magnetic assault leap'],
+  ['{R}+{B}','Retreat slash'],
+  ['{R}+{Y} or {R}+{A}','Magnetic evasion; then {X} for an evasion upslash'],
+  ['Hold {R}, press {ZR} just before a hit','Timed guard counter ({X} or {X}+{A} follow-ups)']]],
+ ['Impact form', [
+  ['Neutral, {X} / {X}+{A}','Down swipe / suplex'],
+  ['Standing, {A} → {A} → {A}','Triple strike (hold the 3rd {A}, let go at the flash for a charged strike)'],
+  ['Walking, {A} → {A} → {A} → {X}+{A} → {X}+{A}','Overhead and horizontal chain'],
+  ['{R}+{X} / {R}+{X}+{A}','Magnetic double swipe / assault'],
+  ['{R}+{Y}, {R}+{A} or {R}+{B}, then {X} or {A}','Magnetic evasion and Magnetic shock'],
+  ['Hold {R}, press {ZR} before a hit','Timed guard, then {X} or {X}+{A} guard assault']]],
+ ['Marker, attraction, repulsion, Pin and Magnetise', [
+  ['Hold {ZR} (without {R}); aim with the {RSTICK}','Aim'],
+  ['{ZR}+{A} at a large monster','Magnetic marker shot'],
+  ['{ZR}+{X} (14–40 m) / {ZR}+{B} (under 14 m)','Attraction / repulsion (1 gauge bar); {X} attacks during the approach, {B} cancels'],
+  ['{R}+{X}, let go of {X} keeping {R} held, {X}+{A} in the window, then tap {X}/{A}','Magnetic Pin and finisher (2+ bars)'],
+  ['{R}+{MINUS} with the form\'s Magnetise gauge full','Magnetise (about 80 s boost)']]]],
+ notes:['This mod aims with ZR (Deck: R2), unlike the Frontier mod, which aims with ZL (Deck: L1).']}
+];
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function chip(t){
+  const map = mode === 'deck' ? DECK : SWITCH;
+  if (STICK[t]) return `<span class="k st">${STICK[t]}</span>`;
+  if (t === 'SP' || t === 'MINUS') return `<span class="k sp">${map[t]}</span>`;
+  const lab = map[t]; if (!lab) return '{' + t + '}';
+  const sh = /^(R|ZR|L|ZL|R1|R2|L1|L2|☰ Menu)$/.test(lab) || t === 'PLUS';
+  return `<span class="k${sh ? ' sh' : ''}">${lab}</span>`;
+}
+function fmt(s){return esc(s).replace(/\{([A-Z_]+)\}/g,(m,t)=>chip(t))}
+
+function keyCard(){
+  const rows = [['X','Top'],['A','Right'],['B','Bottom'],['Y','Left'],['R','Right bumper'],['ZR','Right trigger'],['L','Left trigger (swapped)'],['ZL','Left bumper (swapped)'],['SP','Select/View: GU\'s Special Attack (default)'],['PLUS','Start/Menu']];
+  return `<h3>Game button → what you press</h3><table class="map">${rows.map(([t,where])=>`<tr><td class="in">${SWITCH[t]==='−'?'−  (Minus)':SWITCH[t]} on Switch</td><td>${chip(t)} <span class="note">${esc(where)}</span></td></tr>`).join('')}</table>
+  <h3>Words used in the move lists</h3><ul>
+  <li><b>{X}+{A}</b>: press together. <b>{X} → {X}</b>: the next press during the follow-up window.</li>
+  <li><b>Special Attack</b> is GU's own button, shown here as ${chip('SP')}. If you moved it in GU's Options → Controls, use yours.</li>
+  <li><b>${chip('DTAP')}</b>: push the stick the same way twice, back to center in between (the unsheathed dash).</li>
+  <li><b>${chip('R')}</b> is the button GU uses for running and guarding; the guides assume GU's Control Type 1.</li>
+  <li>The <b>Frontier copy</b> uses the Chinese Frontier mod's weapons and Extreme Styles; the <b>DE copy</b> uses Irinull's Magnet Spike and Tonfa, which play differently.</li></ul>`.replace(/<b>\{([A-Z_]+)\}\+\{([A-Z_]+)\}<\/b>/g,(m,a,b)=>`<b>${chip(a)}+${chip(b)}</b>`).replace(/<b>\{([A-Z_]+)\} → \{([A-Z_]+)\}<\/b>/g,(m,a,b)=>`<b>${chip(a)} → ${chip(b)}</b>`);
+}
+
+function render(id){
+  const w = W.find(x=>x.id===id) || W[0];
+  let h = `<section class="card"><span class="tag">${esc(w.tag)}</span><h2>${esc(w.title)}</h2><p class="intro">${fmt(w.intro)}</p>`;
+  if (w.key) h += keyCard();
+  for (const [name, rows] of (w.sec||[])) {
+    h += `<h3>${esc(name)}</h3><table>${rows.map(([i,m])=>`<tr><td class="in">${fmt(i)}</td><td>${fmt(m)}</td></tr>`).join('')}</table>`;
+  }
+  if (w.get) {
+    h += `<h3>Getting it</h3><p class="note" style="color:var(--ink)">${fmt(w.get.text)}</p>`;
+    for (const t of w.get.tables) {
+      h += `<p style="margin:10px 0 4px"><b>${esc(t.name)}</b><br><span class="note">${esc(t.how)}</span></p><div class="stats"><table><tr>${t.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${t.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div><p class="note">${esc(t.foot)}</p>`;
+    }
+  }
+  if (w.notes && w.notes.length) h += `<h3>Good to know</h3><ul>${w.notes.map(n=>`<li>${fmt(n)}</li>`).join('')}</ul>`;
+  h += `</section><p class="foot">Translated from the mods' own command lists and guides (the Chinese Frontier mod, super-wzk/mhgu-mods, as of Dec 17, 2026; Irinull's Magnet Spike + Tonfa v0.6.0). Move names are translations and may differ from what the game shows.</p>`;
+  document.getElementById('main').innerHTML = h;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.id===w.id));
+  try { localStorage.setItem('guidePage', w.id); } catch (e) {}
+  window.scrollTo(0,0);
+}
+
+function buildNav(){
+  let h = '', g = null;
+  for (const w of W) {
+    if (w.group !== g) { g = w.group; if (g) h += `<span class="grp">${esc(g)}</span>`; }
+    h += `<button data-id="${w.id}">${esc(w.name)}</button>`;
+  }
+  const nav = document.getElementById('nav'); nav.innerHTML = h;
+  nav.onclick = e => { const b = e.target.closest('button'); if (b) { render(b.dataset.id); b.scrollIntoView({inline:'center', block:'nearest'}); } };
+}
+function setMode(m){
+  mode = m; try { localStorage.setItem('guideMode', m); } catch (e) {}
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
+  document.getElementById('modeNote').textContent = m === 'deck' ? 'L1 and L2 swapped, as in your Steam layout' : 'The buttons the mod guides use';
+  const on = document.querySelector('nav button.on'); render(on ? on.dataset.id : start);
+}
+document.getElementById('mode').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
+let start = 'keys'; try { start = localStorage.getItem('guidePage') || 'keys'; } catch (e) {}
+buildNav(); setMode(mode);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
