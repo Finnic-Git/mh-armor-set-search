@@ -1,6 +1,6 @@
 {
- "name": "MHGU Armor Set Search (Pax)",
- "short_name": "MHGU-Pax",
+ "name": "MHGU Armor Set Search-PAX",
+ "short_name": "MHGU-ASS-PAX",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

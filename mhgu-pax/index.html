@@ -5,14 +5,14 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="MHGU-Pax">
+<meta name="apple-mobile-web-app-title" content="MHGU-ASS-PAX">
 <meta name="theme-color" content="#1a222d">
 <script>window.ASS_APP = {"env": {"MHGU_SAVE_DIR": "/save"}, "dirs": ["/save"], "dropQuery": ["/api/boxpages"], "filesIntro": "This copy of the app is for your save without the Definitive Edition, and keeps its own files on this device. Add that copy's settings and charms from the PC once, and a copy of its save (system, from OneDrive\\Emulator Saves\\MHGU Recomp Pax\\save_0) for the Box tags.", "files": [{"name": "settings.json", "note": "your skills, exclusions and calculator", "reload": true}, {"name": "mycharms.txt", "note": "your charms", "reload": true}, {"match": "^system$", "dir": "/save", "note": "MHGU save copy (for Box tags)"}], "pool": 4, "noDE": true, "id": "mhgu-pax"};</script>
 <script src="shim.js"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>MHGU Armor Set Search</title>
+<title>MHGU Armor Set Search-PAX</title>
 <style>
 :root {
   --side: #f4f6f8;
@@ -277,7 +277,7 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
 <body>
 <aside class="side">
   <div class="side-scroll">
-    <h1>MHGU Armor Set Search</h1>
+    <h1>MHGU Armor Set Search-PAX</h1>
     <div class="tabs seg"><button data-t="search">Set search</button><button data-t="calc">Damage calculator</button></div>
     <div class="hint t-calc">Pick your weapon and the skills you can't do without, then build the set.</div>
 
@@ -2409,9 +2409,18 @@ async function init() {
   }
   if (!META.settings && (window.ASS_APP || {}).noDE) st.noDE = true; // the web app's vanilla copy starts without DE
   st.noDE = !!st.noDE;
-  if (st.noDE) { // a save without the Definitive Edition: its weapons and monsters aren't listed (its armor and jewels: the server, noDE)
-    for (const t of Object.keys(META.weaponsDB || {})) META.weaponsDB[t] = META.weaponsDB[t].filter(r => r[8] !== 'DE');
+  if (st.noDE) { // a save without the Definitive Edition: its weapons, monsters, armor and jewels aren't listed anywhere,
+    // Exclusions included (v147; the searches leave its armor and jewels out on the server, noDE)
+    const deW = {};
+    for (const t of Object.keys(META.weaponsDB || {})) { deW[t] = new Set(META.weaponsDB[t].filter(r => r[8] === 'DE').map(r => r[0])); META.weaponsDB[t] = META.weaponsDB[t].filter(r => r[8] !== 'DE'); }
     META.monstersDB = (META.monstersDB || []).filter(m => !m.de);
+    const deA = new Set(META.deArmor || []), deD = new Set(META.deDecos || []);
+    META.armor = (META.armor || []).filter(n => !deA.has(n));
+    META.decorations = (META.decorations || []).filter(n => !deD.has(n));
+    META.armorSets = (META.armorSets || []).map(s => ({ ...s, pieces: s.pieces.filter(n => !deA.has(n)) })).filter(s => s.pieces.length);
+    const G = META.gearMons || {};
+    for (const n of Object.keys(G.armor || {})) if (deA.has(n)) delete G.armor[n];
+    for (const t of Object.keys(G.weapons || {})) for (const n of Object.keys(G.weapons[t])) if (deW[t]?.has(n)) delete G.weapons[t][n];
   }
   $('exNoDE').checked = st.noDE;
   $('exNoDE').addEventListener('change', async e => { st.noDE = e.target.checked; readForm(); await api('/api/settings', st).catch(() => {}); location.reload(); });

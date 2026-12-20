@@ -1,6 +1,6 @@
 {
- "name": "MHGU Armor Set Search",
- "short_name": "MHGU-ASS",
+ "name": "MHGU Armor Set Search-DE",
+ "short_name": "MHGU-ASS-DE",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

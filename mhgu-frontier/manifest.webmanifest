@@ -1,6 +1,6 @@
 {
- "name": "MHGU Armor Set Search (Frontier)",
- "short_name": "MHGU-Frontier",
+ "name": "MHGU Armor Set Search-FZ",
+ "short_name": "MHGU-ASS-FZ",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
