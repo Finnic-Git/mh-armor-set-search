@@ -37,7 +37,7 @@ header p{margin:6px 0 14px;color:#cdbca6;max-width:70ch}
 </style>
 <header><div class="in">
 <h1>Modded MHGU weapon trees</h1>
-<p>Every weapon Definitive Edition 6.0.1 adds, read from the mod's own files: what you forge, what it upgrades into, and the materials for each step.</p>
+<p>Every weapon Definitive Edition 6.0.1 adds, plus the Magnet Spike mod's tree, read from the mod's own files: what you forge, what it upgrades into, and the materials for each step.</p>
 <div class="tabs" id="tabs" role="tablist"></div>
 </div></header>
 
@@ -77,7 +77,7 @@ footer{max-width:1240px;margin:auto;padding:8px 16px 40px;color:var(--mute);font
 <footer>
 <p>Click a weapon to see its materials: forge materials for the first weapon of each tree, upgrade materials for the rest. Attack and element are the values in the mod's tables, the same numbers MHGU-ASS uses. The sharpness bar shows base sharpness; the faded end is what Handicraft adds. Trees are grouped by the monster file that adds them, which sometimes holds a related variant's weapons too.</p>
 <p><a href="../" style="color:inherit">← Armor Set Search apps</a> · Saved to your Home Screen, this page works offline.</p>
-<p>Not yet included: the Magnet Spike and Tonfa mod. Its weapons live inside its plugin file, and so far only the Tonfa names and forge recipes have been decoded.</p>
+<p>Magnet Spike (Irinull's mod, DE copy): the plugin builds its tree from the game's own Great Swords (the 136 non-DE families, same recipes, sharpness, affinity and slots), with attack scaled 95–106% per family and element ×0.9. Names are the Great Sword names; the game shows them with an "MS" prefix. Levels are listed one per row. Not yet included: the Tonfa tree (only its names and forge recipes are decoded so far).</p>
 </footer>
 
 <script>
@@ -109,13 +109,13 @@ function render(){
   let html='',trees=0,shown=0;
   for(const r of roots){
     const rows=[];
-    const walk=(n,d)=>{rows.push([n,d]);n.kids.forEach(k=>by.has(k)&&walk(by.get(k),d+1))};
+    const walk=(n,d)=>{rows.push([n,d]);n.kids.forEach(k=>{const c=by.get(k);if(c)walk(c,d+(c.same?0:1))})};
     walk(r,0);
     const match=n=>!term||(n.name+' '+n.mon+' '+(n.create||n.upgrade||[]).map(x=>x[0]).join(' ')).toLowerCase().includes(term);
     if(term&&!rows.some(([n])=>match(n)))continue;
     trees++;shown+=rows.length;
     const last=rows[rows.length-1][0];
-    html+=`<section class="tree"><h2>${esc(r.name)} <small>${esc(r.mon)} · ${rows.length} step${rows.length>1?'s':''} · ends at ${esc(last.name)}</small></h2>`;
+    html+=`<section class="tree"><h2>${esc(r.name.replace(/ Lv1$/,''))} <small>${esc(r.mon)} · ${rows.length} step${rows.length>1?'s':''} · ends at ${esc(last.name)}</small></h2>`;
     html+=`<div class="row head"><span>Weapon</span><span class="num">Rare</span><span class="num">Atk</span><span class="ele">Element / type</span><span class="num af">Aff</span><span class="num sl">Slots</span><span class="shc">${['Bow','Light Bowgun','Heavy Bowgun'].includes(cur)?'':'Sharpness'}</span></div>`;
     for(const [n,d] of rows){
       const ele=n.ele.map(([e,v])=>`${esc(e)} ${v}`).join(', ')+(n.extra?(n.ele.length?' · ':'')+esc(n.extra):'');
