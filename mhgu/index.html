@@ -1953,6 +1953,11 @@ function compParts(n, seen = new Set([n])) {
 }
 function compOf(n) { const c = (META.compound || []).find(x => x[0] === n); return c ? c.slice(1).join(', ') : ''; }
 function withComp(n) { const c = compOf(n); return c ? `${esc(n)} <span class="comp">(${esc(c)})</span>` : esc(n); }
+// the order the result cards are shown in; the best-weapon box is drawn before view is refreshed (Nick: a
+// set from the last search showed up in All skills), so it asks for the order itself
+function shownOrder() { return (st.calc.on && dmgSort) ? results.slice().sort((a, b) => ((b.calc || {}).dps || 0) - ((a.calc || {}).dps || 0)) : results; }
+// a High Rank Deviant soul is part of its X soul (Nick): Boltreaver Soul isn't worth listing next to Boltreaver Soul X
+function soulCovered(n, names) { return / Soul$/.test(n) && names.includes(n + ' X'); }
 function bestBox() {
   const r = lastBest; if (!r) return '';
   const need = r.skills.filter(n => !(r.added || []).includes(n));
@@ -1965,12 +1970,12 @@ function bestBox() {
   return `<div class="bestbox">${wpn}
     <div class="bb-skills">${(r.added || []).length ? r.added.map(n => `<span>${withComp(n)}</span>`).join('') : '<span>None needed</span>'}</div>
     ${r.spread ? `<div class="bb-sub"><b>${esc(r.spread.label)}</b> (${r.spread.picks.map(x => `${esc(x.name)} <span style="color:var(--mute)">${x.el.toLowerCase()}${x.dev && r.spread.label !== 'Deviant' ? ' Deviant' : ''}</span>`).join(' · ')}) · ${r.spread.avg} average${r.spread.others.length ? `<span class="bb-pre"> · ${r.spread.others.map(o => `${esc(o.label)} ${o.avg}${o.n < 5 ? ` (${o.n} elements)` : ''}`).join(' · ')}</span>` : ''}</div>` : ''}
-    ${(() => { const top = (view && view[0]) || results[0], d = r.reDps && top && top.calc && top.calc.dps != null ? top.calc.dps : r.dps; return `<div class="bb-sub"><b>DPS ${d}</b>, ${d >= r.baseDps ? 'up from' : 'vs'} ${r.baseDps} with your skills alone</div>`; })()}
+    ${(() => { const top = shownOrder()[0], d = r.reDps && top && top.calc && top.calc.dps != null ? top.calc.dps : r.dps; return `<div class="bb-sub"><b>DPS ${d}</b>, ${d >= r.baseDps ? 'up from' : 'vs'} ${r.baseDps} with your skills alone</div>`; })()}
     ${r.bounce ? `<div class="bb-sub" style="color:var(--warn,#b45309)">${esc(r.bounce)}${(r.bounceLink || r.noMe) && !r.spread ? ` <button class="link inl" id="manageSharp" type="button">Manage Sharpness</button>` : ''}${r.noMe ? ` <button class="link inl" id="meRemove" type="button">Remove Mind's Eye</button>` : ''}${r.meBack ? ` You removed Mind's Eye. <button class="link inl" id="meBackBtn" type="button">Add it back</button>` : ''}</div>` : ''}
     ${r.sharpNone ? '<div class="bb-sub">Manage Sharpness: no set that stops the bouncing fits your skills.</div>' : ''}
     ${r.meNote ? `<div class="bb-sub">${esc(r.meNote)}</div>` : ''}
     <button class="link" id="bestCopy" type="button">Copy all skills to Set search</button>
-    ${(() => { const top = (view && view[0]) || results[0]; const ex = top ? (top.skills || []).filter(x => !x.wanted && !r.skills.includes(x.name)) : [];
+    ${(() => { const top = shownOrder()[0], tn = top ? (top.skills || []).map(x => x.name) : []; const ex = top ? (top.skills || []).filter(x => !x.wanted && !r.skills.includes(x.name) && !soulCovered(x.name, tn.concat(r.skills))) : [];
       return `<div class="bb-all"><b>All skills:</b> ${need.concat((r.added || []).filter(n => !need.includes(n))).map(withComp).concat(ex.map(x => `<span class="${x.neg ? 'neg' : ''}">${withComp(x.name)}</span>`)).join(', ')}</div>`; })()}</div>`;
 }
 function setTab(t) {
@@ -2026,6 +2031,8 @@ function renderExtra(s) {
   // a skill a shown set already gets inside a compound skill isn't extra (Nick): Heat Cancel with Tropic Hunter,
   // Dragon Res +15 and Bio Researcher with Soaratorium Soul
   // ...and so is a lower level of the same tree (Critical Eye +1 when Ruthlessness gives Critical Eye +2)
+  { const have = results.flatMap(r => (r.skills || []).map(k => k.name)).concat(st.skills || [], (lastBest && lastBest.skills) || []);
+    for (const sk of META.skills || []) if (soulCovered(sk.name, have)) ban.add(sk.name); }
   for (const r of results) for (const k of r.skills || []) for (const c of compParts(k.name)) {
     ban.add(c);
     const cs = skillByName(c);
@@ -2096,7 +2103,7 @@ function renderResults() {
   document.querySelectorAll('.wpick').forEach(b => b.addEventListener('click', () => showWeapon(b.dataset.w)));
   $('bestCopy')?.addEventListener('click', () => { st.skills = lastBest.skills.slice(); while (st.skills.length < 8) st.skills.push(''); setTab('search'); saveSettings(); $('status').textContent = 'Copied. Press Search to search with them here.'; });
   if ($('dmgSort')) $('dmgSort').addEventListener('click', () => { dmgSort = !dmgSort; renderResults(); });
-  view = (st.calc.on && dmgSort) ? results.slice().sort((a, b) => ((b.calc || {}).dps || 0) - ((a.calc || {}).dps || 0)) : results;
+  view = shownOrder();
   shown = 0; more();
   if (lastExtra) renderExtra(lastExtra);
 }
