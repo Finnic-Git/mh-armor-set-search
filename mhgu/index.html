@@ -1867,7 +1867,10 @@ async function manageSharpness(start) {
     // that needs the same skills or more on a weapon with no more slots is
     // skipped without searching. Stops when 5 are found and the rest can't beat
     // them, or after 2 minutes.
-    const got = [], fail = [], LIMIT = 120000 * TSCALE;
+    // faster (Nick, Dec 21: nearly 5 min on the iPad): 45 s instead of 2 min (x3 on the web app), and stop
+    // once no mix left can beat the best set found, when 3 are found or after 20 s. The quick score is
+    // never below the exact one, so the best set is still the best one.
+    const got = [], fail = [], LIMIT = 45000 * TSCALE, SOFT = 20000 * TSCALE;
     const covers = (big, small) => small.every(n => big.includes(n));
     let n = 0;
     // in batches of POOL mixes side by side (web app); one at a time on Windows
@@ -1878,6 +1881,7 @@ async function manageSharpness(start) {
       while (pi < pairs.length && batch.length < POOL) {
         const p = pairs[pi++];
         if (got.length >= 5 && p.screen < got[4].res.dps) { stop = true; break; }
+        if (got.length && p.screen < got[0].res.dps && (got.length >= 3 || Date.now() - t0 > SOFT)) { stop = true; break; }
         if (Date.now() - t0 > LIMIT) { cutShort = true; stop = true; break; }
         const need = uniq(base.concat(p.c));
         if (fail.some(f => f.slots >= p.w.slots && covers(need, f.need))) continue;
@@ -1885,7 +1889,7 @@ async function manageSharpness(start) {
         if (!p.c.includes("Mind's Eye") && bounceParts(p.w.calc, p.sk, await mixOf(p.w.calc, p.sk))) continue;
         n++;
         $('cWeapon').value = p.w.name; pickWeapon(); readForm();
-        batch.push({ p, need, body: JSON.parse(JSON.stringify({ ...st, expand: [], onlyArmor: [], skills: need, bestSec: 10 })) });
+        batch.push({ p, need, body: JSON.parse(JSON.stringify({ ...st, expand: [], onlyArmor: [], skills: need, bestSec: 6 })) });
       }
       if (batch.length) {
         $('status').textContent = `Manage Sharpness: ${batch.map(b => b.p.w.name + ', ' + comboLabel(b.p.c)).join('; ')} (${got.length} found, ${n} checked)…`;
