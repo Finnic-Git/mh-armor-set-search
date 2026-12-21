@@ -1867,10 +1867,13 @@ async function manageSharpness(start) {
     // that needs the same skills or more on a weapon with no more slots is
     // skipped without searching. Stops when 5 are found and the rest can't beat
     // them, or after 2 minutes.
-    // faster (Nick, Dec 21: nearly 5 min on the iPad): 45 s instead of 2 min (x3 on the web app), and stop
-    // once no mix left can beat the best set found, when 3 are found or after 20 s. The quick score is
-    // never below the exact one, so the best set is still the best one.
-    const got = [], fail = [], LIMIT = 45000 * TSCALE, SOFT = 20000 * TSCALE;
+    // faster (Nick, Dec 21): each set search gets 6 s, and the search stops once 5 sets are found
+    // (not counting a weapon's mix that does no better than its mix with fewer sharpness skills) and
+    // no mix left can beat the 5th, or after 45 s with 5 found. With fewer than 5 it keeps going
+    // up to the old 2-minute limit (x3 on the web app) so you get 5 if there are 5.
+    const got = [], fail = [], LIMIT = 120000 * TSCALE, SOFT = 45000 * TSCALE;
+    const worseG = o => got.some(x => x !== o && x.weapon === o.weapon && x.combo.length < o.combo.length && x.combo.every(n => o.combo.includes(n)) && x.res.dps >= o.res.dps);
+    const kept = () => got.filter(o => !worseG(o));
     const covers = (big, small) => small.every(n => big.includes(n));
     let n = 0;
     // in batches of POOL mixes side by side (web app); one at a time on Windows
@@ -1880,8 +1883,9 @@ async function manageSharpness(start) {
       let stop = false;
       while (pi < pairs.length && batch.length < POOL) {
         const p = pairs[pi++];
-        if (got.length >= 5 && p.screen < got[4].res.dps) { stop = true; break; }
-        if (got.length && p.screen < got[0].res.dps && (got.length >= 3 || Date.now() - t0 > SOFT)) { stop = true; break; }
+        const kk = kept();
+        if (kk.length >= 5 && p.screen < kk[4].res.dps) { stop = true; break; }
+        if (kk.length >= 5 && Date.now() - t0 > SOFT) { cutShort = true; stop = true; break; }
         if (Date.now() - t0 > LIMIT) { cutShort = true; stop = true; break; }
         const need = uniq(base.concat(p.c));
         if (fail.some(f => f.slots >= p.w.slots && covers(need, f.need))) continue;
