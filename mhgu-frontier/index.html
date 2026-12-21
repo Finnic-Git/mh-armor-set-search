@@ -1957,7 +1957,7 @@ function withComp(n) { const c = compOf(n); return c ? `${esc(n)} <span class="c
 // set from the last search showed up in All skills), so it asks for the order itself
 function shownOrder() { return (st.calc.on && dmgSort) ? results.slice().sort((a, b) => ((b.calc || {}).dps || 0) - ((a.calc || {}).dps || 0)) : results; }
 // a High Rank Deviant soul is part of its X soul (Nick): Boltreaver Soul isn't worth listing next to Boltreaver Soul X
-function soulCovered(n, names) { return / Soul$/.test(n) && names.includes(n + ' X'); }
+function soulCovered(n, names) { const sk = skillByName(n); return !!(sk && sk.x) && names.includes(sk.x); } // sk.x: the X soul (server, by JP name: D.queen Soul X)
 function bestBox() {
   const r = lastBest; if (!r) return '';
   const need = r.skills.filter(n => !(r.added || []).includes(n));
