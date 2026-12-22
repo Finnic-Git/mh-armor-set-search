@@ -1867,10 +1867,10 @@ async function manageSharpness(start) {
     // that needs the same skills or more on a weapon with no more slots is
     // skipped without searching. Stops when 5 are found and the rest can't beat
     // them, or after 2 minutes.
-    // faster (Nick, Dec 21): each set search gets 6 s, and the search stops once 5 sets are found
+    // faster (Nick, Dec 21): each set search gets 6 s, and the search stops once 3 sets are found
     // (not counting a weapon's mix that does no better than its mix with fewer sharpness skills) and
-    // no mix left can beat the 5th, or after 45 s with 5 found. With fewer than 5 it keeps going
-    // up to the old 2-minute limit (x3 on the web app) so you get 5 if there are 5.
+    // no mix left can beat the 3rd, or after 45 s with 3 found. With fewer than 3 it keeps going
+    // up to the old 2-minute limit (x3 on the web app).
     const got = [], fail = [], LIMIT = 120000 * TSCALE, SOFT = 45000 * TSCALE;
     const worseG = o => got.some(x => x !== o && x.weapon === o.weapon && x.combo.length < o.combo.length && x.combo.every(n => o.combo.includes(n)) && x.res.dps >= o.res.dps);
     const kept = () => got.filter(o => !worseG(o));
@@ -1884,8 +1884,8 @@ async function manageSharpness(start) {
       while (pi < pairs.length && batch.length < POOL) {
         const p = pairs[pi++];
         const kk = kept();
-        if (kk.length >= 5 && p.screen < kk[4].res.dps) { stop = true; break; }
-        if (kk.length >= 5 && Date.now() - t0 > SOFT) { cutShort = true; stop = true; break; }
+        if (kk.length >= 3 && p.screen < kk[2].res.dps) { stop = true; break; }
+        if (kk.length >= 3 && Date.now() - t0 > SOFT) { cutShort = true; stop = true; break; }
         if (Date.now() - t0 > LIMIT) { cutShort = true; stop = true; break; }
         const need = uniq(base.concat(p.c));
         if (fail.some(f => f.slots >= p.w.slots && covers(need, f.need))) continue;
@@ -1893,7 +1893,9 @@ async function manageSharpness(start) {
         if (!p.c.includes("Mind's Eye") && bounceParts(p.w.calc, p.sk, await mixOf(p.w.calc, p.sk))) continue;
         n++;
         $('cWeapon').value = p.w.name; pickWeapon(); readForm();
-        batch.push({ p, need, body: JSON.parse(JSON.stringify({ ...st, expand: [], onlyArmor: [], skills: need, bestSec: 6 })) });
+        // a compound skill may stand in for the mix's skills (Nick, Dec 21): Honed Blade for Sharpness +1,
+        // Steady Hand for Mind's Eye and Razor Sharp, Elderfrost Soul for Bludgeoner...
+        batch.push({ p, need, body: JSON.parse(JSON.stringify({ ...st, expand: p.c.slice(), onlyArmor: [], skills: need, bestSec: 6 })) });
       }
       if (batch.length) {
         $('status').textContent = `Manage Sharpness: ${batch.map(b => b.p.w.name + ', ' + comboLabel(b.p.c)).join('; ')} (${got.length} found, ${n} checked)…`;
