@@ -1064,7 +1064,20 @@ function guardNotes(m) {
     const names = a => a.map(([n]) => n).join(', ');
     L.push(`Guard Up: ${N.guunsure ? `unsure (${N.guunsure})` : unsure ? 'unsure' : N.gu.length ? 'yes' : 'no'}${unv}`);
     if (N.ng.length) L.push(`Unblockable: ${N.ng.join(', ')}${unv}`);
-    if (!unsure) {
+    // Valor Lance (Nick's tests on Zinogre, Dec 21): only the Valor Shield Bash and Counter Thrust matter.
+    // The bash's guard point ignores attack power (it held the 70-power backflip with Guard +1) but is short,
+    // so spinning, multi-hit attacks can catch it. Counter Thrust with Guard +1 keeps its follow-up against
+    // 50 and 60 (with recoil) and loses it at 70; other Guard levels shifted 10 per level (estimated).
+    const valorLance = wt === 'Lance' && /Valor/.test($('cStyle').value);
+    if (valorLance && !unsure) {
+      const hi = N.hi || [];
+      const at = lo => { const a = hi.filter(([, p]) => p >= lo).map(([n]) => n); return !a.length ? 'none' : a.length <= 4 ? a.join(', ') : a.slice(0, 4).join(', ') + ` +${a.length - 4} more`; };
+      L.push(`Valor Shield Bash: holds against any power; spinning or multi-hit attacks can land after its guard point`);
+      L.push(`Counter Thrust loses its follow-up, with Guard +1: ${at(70)}${unv}`);
+      const g2 = at(80);
+      L.push(`With Guard +2 (estimated): ${g2}${unv}`);
+    }
+    if (!unsure && !valorLance) {
       // names of attacks at [lo, up) power, at most 4 (then "+N more"); n40: other attacks at 40-49, unnamed
       const hi = N.hi || [], n40 = N.n40 || 0;
       const at = (lo, up, extra) => { const a = hi.filter(([, p]) => p >= lo && p < up).map(([n]) => n), k = a.length + extra;
