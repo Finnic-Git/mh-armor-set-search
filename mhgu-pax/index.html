@@ -1035,8 +1035,8 @@ function renderRawBox(m, mix) {
   // sharpness (you've bounced with it); no figure found, so treated as never, so the
   // notes are for axe mode; the model and the Mind's Eye checks still treat
   // it as not bouncing
-  const sa = wt === 'Switch Axe';
-  const canBounce = used.length && (sa || !NO_BOUNCE_W.has(wt)) && !NO_BOUNCE_M.has(m.n) && !hasMindsEye(st.need); // Mind's Eye: no notes
+  const sa = wt === 'Switch Axe' && !/Adept/.test($('cStyle').value); // Adept: like any other weapon
+  const canBounce = used.length && (sa || !noBounceW(wt, $('cStyle').value)) && !NO_BOUNCE_M.has(m.n) && !hasMindsEye(st.need); // Mind's Eye: no notes
   // the best colour you use that still bounces off this hitzone
   const bounceIn = v => { if (!canBounce) return ''; const c = used.find(c => v * RAW_SHARP[c] < thr); return !c ? '' : (sa ? 'axe ' : '') + (c === used[0] ? 'bounces' : `${c} bounces`); };
   const dt = DTYPE($('cWType').value), { main, alt, more } = partLists(m, dt);
@@ -1347,7 +1347,7 @@ function readCalc() {
     if (c.ele[0].type && ek[c.ele[0].type]) c.ehzEle[c.ele[0].type] = n('cEHZ');
     c.hzOther = z.other[DTYPE(c.wtype)];
     // hits on parts that would bounce cost double sharpness (Mind's Eye or not)
-    c.hzRest = NO_BOUNCE_W.has(c.wtype) || NO_BOUNCE_M.has(c.monster) ? [] : (z.restHz || []);
+    c.hzRest = noBounceW(c.wtype, c.style) || NO_BOUNCE_M.has(c.monster) ? [] : (z.restHz || []);
     c.bounceThr = (st.guild || 0) >= 10 ? 27 : 25;
     if (z.alt) {
       const dt2 = DTYPE(c.wtype), ae = {}, ao = {};
@@ -1741,7 +1741,9 @@ let bestNote = '', lastBest = null, meMode = false; // meMode: one build with Mi
 // An attack bounces when hitzone x the sharpness raw multiplier is under 25
 // (Low/High Rank) or 27 (G Rank) (YABOI for MHGU). Mind's Eye stops it.
 const RAW_SHARP = { red: 0.5, orange: 0.75, yellow: 1.0, green: 1.05, blue: 1.2, white: 1.32, purple: 1.39 };
-const NO_BOUNCE_W = new Set(['Switch Axe', 'Light Bowgun', 'Heavy Bowgun', 'Bow']); // Great Sword does bounce (your purple GS on Soulseer Mizutsune's forelegs, Nov 2026)
+const NO_BOUNCE_W = new Set(['Switch Axe', 'Light Bowgun', 'Heavy Bowgun', 'Bow']);
+// Adept Switch Axe spends much of the hunt in axe mode, so it bounces like any other weapon (Nick, Dec 22)
+const noBounceW = (wt, style) => NO_BOUNCE_W.has(wt) && !(wt === 'Switch Axe' && /Adept/.test(style || '')); // Great Sword does bounce (your purple GS on Soulseer Mizutsune's forelegs, Nov 2026)
 const NO_BOUNCE_M = new Set(['Rajang', 'Furious Rajang', 'Agnaktor']);
 const BOUNCE_PART = /wing|leg|arm|head|horn|feet|foot/i; // feet count as legs; horns sit on the head you aim at (Bloodbath Diablos, Dec 2026)
 function skillSet(skills) { const o = new Set(); for (const n of skills || []) { o.add(n); for (const c of compOf(n).split(', ')) if (c) o.add(c); } return o; }
@@ -1759,7 +1761,7 @@ function lowColor(mix) {
 // with mix: judge by the lowest colour you actually spend time in; without:
 // by the top colour
 function bounceParts(c, skills, mix) {
-  if (!c || NO_BOUNCE_W.has(c.wtype) || NO_BOUNCE_M.has(c.monster) || hasMindsEye(skills)) return null;
+  if (!c || noBounceW(c.wtype, c.style) || NO_BOUNCE_M.has(c.monster) || hasMindsEye(skills)) return null;
   const m = monsterOf(c.monster); if (!m) return null;
   const color = (mix && lowColor(mix)) || String((c.sharp || [])[hcOf(skills)] || '').toLowerCase(), mult = RAW_SHARP[color]; if (!mult) return null;
   const dt = DTYPE(c.wtype), thr = (st.guild || 0) >= 10 ? 27 : 25, seen = new Map();
@@ -2024,7 +2026,8 @@ async function poll() {
   if (s.error) { $('status').textContent = s.error; $('main').innerHTML = `<div class="empty"><h2>Can't search yet</h2><p>${esc(s.error)}</p></div>`; return; }
   const full = await api('/api/status?results=1');
   lastStatus = full; results = full.results || []; shown = 0; lastExtra = null;
-  $('status').textContent = bestNote || `Done in ${full.elapsed.toFixed(2)} s`; bestNote = '';
+  // a set from Manage Sharpness's list keeps its total time (Nick, Dec 22), not the time to show it
+  $('status').textContent = bestNote || (lastBest && lastBest.sharpNote) || `Done in ${full.elapsed.toFixed(2)} s`; bestNote = '';
   renderResults();
   if (results.length) pollExtra(full.id);
 }
