@@ -81,6 +81,8 @@ select:hover, .combo input:hover, .txt:hover { border-color: #b9c3cd; }
 .drop { position: fixed; z-index: 50; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(30,45,60,.18); max-height: 320px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; padding: 4px; display: none; }
 /* phones and tablets: 16px text in boxes, so iOS doesn't zoom in when you start typing */
 @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
+/* iPad landscape (Nick, Dec 22): the left panel 72px wider, so the results start right of a picture-in-picture video in the top left */
+@media (pointer: coarse) and (min-width: 1000px) and (orientation: landscape) { body { grid-template-columns: 472px 1fr; } }
 .drop div { padding: 4px 8px; border-radius: 5px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
 .drop div span { color: var(--mute); font-size: 12px; white-space: nowrap; }
 .drop div.on { background: var(--gem-soft); }

@@ -1,6 +1,6 @@
 // Offline cache for the web app: every file is stored on install, then served from the cache (works with no
 // internet). A new build has a new cache name, so the browser swaps to it the next time it's online.
-const CACHE = 'mhgu-frontier-bd7724f54cec';
+const CACHE = 'mhgu-frontier-8d4f1033025e';
 const FILES = ["./", "app.wasm", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "shim.js", "wasm_exec.js", "worker.js"];
 
 self.addEventListener('install', ev => {
