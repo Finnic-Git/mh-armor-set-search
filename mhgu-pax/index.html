@@ -1903,7 +1903,13 @@ async function manageSharpness(start) {
       while (pi < pairs.length && batch.length < POOL) {
         const p = pairs[pi++];
         const kk = kept();
-        if (kk.length && p.screen < kk[0].res.dps) { stop = true; break; }
+        // stop once no mix left can beat the best set, but always find the best set of a second weapon too
+        // (Nick, Dec 22: the top 2-3 are often one weapon with other sharpness skills)
+        if (kk.length && p.screen < kk[0].res.dps) {
+          const w2 = kk.find(o => o.weapon !== kk[0].weapon);
+          if (w2 ? p.screen < w2.res.dps : pool.length < 2) { stop = true; break; }
+          if (p.w.name === kk[0].weapon) continue; // can't beat the best, and adds no new weapon
+        }
         if (LIMIT - (Date.now() - tAll) < 1000 * TSCALE + 500) { cutShort = true; stop = true; break; }
         const need = uniq(base.concat(p.c));
         if (fail.some(f => f.slots >= p.w.slots && covers(need, f.need))) continue;
