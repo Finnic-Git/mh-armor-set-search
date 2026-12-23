@@ -1888,7 +1888,9 @@ async function manageSharpness(start) {
     // (not counting a weapon's mix that does no better than its mix with fewer sharpness skills) and
     // no mix left can beat the 3rd, or after 45 s with 3 found. With fewer than 3 it keeps going
     // up to the old 2-minute limit (x3 on the web app).
-    const got = [], fail = [], LIMIT = 120000 * TSCALE, SOFT = 45000 * TSCALE;
+    // Nick, Dec 22: stop once no mix left can beat the best set found, and never run past 2 minutes in all
+    // (the iPad included), counted from the start with each set search cut to the time that's left
+    const got = [], fail = [], LIMIT = 120000;
     const worseG = o => got.some(x => x !== o && x.weapon === o.weapon && x.combo.length < o.combo.length && x.combo.every(n => o.combo.includes(n)) && x.res.dps >= o.res.dps);
     const kept = () => got.filter(o => !worseG(o));
     const covers = (big, small) => small.every(n => big.includes(n));
@@ -1901,9 +1903,8 @@ async function manageSharpness(start) {
       while (pi < pairs.length && batch.length < POOL) {
         const p = pairs[pi++];
         const kk = kept();
-        if (kk.length >= 3 && p.screen < kk[2].res.dps) { stop = true; break; }
-        if (kk.length >= 3 && Date.now() - t0 > SOFT) { cutShort = true; stop = true; break; }
-        if (Date.now() - t0 > LIMIT) { cutShort = true; stop = true; break; }
+        if (kk.length && p.screen < kk[0].res.dps) { stop = true; break; }
+        if (LIMIT - (Date.now() - tAll) < 1000 * TSCALE + 500) { cutShort = true; stop = true; break; }
         const need = uniq(base.concat(p.c));
         if (fail.some(f => f.slots >= p.w.slots && covers(need, f.need))) continue;
         if (batch.some(b => b.p.w.slots >= p.w.slots && covers(need, b.need))) { pi--; break; } // wait: an earlier mix's answer may rule this one out
@@ -1912,7 +1913,7 @@ async function manageSharpness(start) {
         $('cWeapon').value = p.w.name; pickWeapon(); readForm();
         // a compound skill may stand in for the mix's skills (Nick, Dec 21): Honed Blade for Sharpness +1,
         // Steady Hand for Mind's Eye and Razor Sharp, Elderfrost Soul for Bludgeoner...
-        batch.push({ p, need, body: JSON.parse(JSON.stringify({ ...st, expand: p.c.slice(), onlyArmor: [], skills: need, bestSec: 6 })) });
+        batch.push({ p, need, body: JSON.parse(JSON.stringify({ ...st, expand: p.c.slice(), onlyArmor: [], skills: need, bestSec: Math.max(1, Math.floor(Math.min(6, (LIMIT - (Date.now() - tAll)) / 1000 / TSCALE))) })) }); // the engine stretches bestSec by TSCALE
       }
       if (batch.length) {
         $('status').textContent = `Manage Sharpness: ${batch.map(b => b.p.w.name + ', ' + comboLabel(b.p.c)).join('; ')} (${got.length} found, ${n} checked)…`;
