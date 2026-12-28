@@ -37,7 +37,7 @@ header p{margin:6px 0 14px;color:#cdbca6;max-width:70ch}
 </style>
 <header><div class="in">
 <h1>Modded MHGU weapon trees</h1>
-<p>Every weapon Definitive Edition 6.0.1 adds, plus the Magnet Spike mod's tree, read from the mod's own files: what you forge, what it upgrades into, and the materials for each step.</p>
+<p>Every weapon Definitive Edition 6.1 adds, the gear from the MHXX event quests it brings over, plus the Magnet Spike mod's tree, read from the game's and mods' own files: what you forge, what it upgrades into, and the materials for each step.</p>
 <div class="tabs" id="tabs" role="tablist"></div>
 </div></header>
 
@@ -68,6 +68,9 @@ main{max-width:1240px;margin:auto;padding:16px}
 .mats span{color:var(--ink)}
 .head{font-size:13px;color:var(--mute);cursor:default;background:none!important}
 @media(max-width:700px){.row{grid-template-columns:minmax(0,1fr) 40px 48px;}.row .ele,.row .sl,.row .af,.row .shc{display:none}.head .ele,.head .sl,.head .af,.head .shc{display:none}}
+h3.grp{font-size:24px;margin:22px 0 8px}.note{color:var(--mute);margin:-4px 0 10px}
+.row.arow{grid-template-columns:minmax(0,2fr) 60px minmax(0,3fr)}
+@media(max-width:700px){.row.arow{grid-template-columns:minmax(0,1fr) 50px}.row.arow .ele{display:none}}
 footer{max-width:1240px;margin:auto;padding:8px 16px 40px;color:var(--mute);font-size:14px}
 </style>
 <main>
@@ -77,6 +80,7 @@ footer{max-width:1240px;margin:auto;padding:8px 16px 40px;color:var(--mute);font
 <footer>
 <p>Click a weapon to see its materials: forge materials for the first weapon of each tree, upgrade materials for the rest. Attack and element are the values in the mod's tables, the same numbers MHGU-ASS uses. The sharpness bar shows base sharpness; the faded end is what Handicraft adds. Trees are grouped by the monster file that adds them, which sometimes holds a related variant's weapons too.</p>
 <p><a href="../" style="color:inherit">← Armor Set Search apps</a> · Saved to your Home Screen, this page works offline.</p>
+<p>Events and Event armor: gear forged with the rewards of the 15 Japan-only MHXX event quests DE adds (USJ, Sanrio, Capcom Spirits, Macross Delta, Hunter x Hunter). The quest named is the one whose reward the first forge needs; later upgrades can need passes from other quests. The Events tab also lists event bowguns and bows from GU's other event quests that weren't in your box. Stats are Rebalanced's, the same as in your DE copy.</p>
 <p>Magnet Spike (Irinull's mod, DE copy): the plugin builds its tree from the game's own Great Swords (the 136 non-DE families, same recipes, sharpness, affinity and slots), with attack scaled 95–106% per family and element ×0.9. Names are the Great Sword names; the game shows them with an "MS" prefix. Levels are listed one per row. Not yet included: the Tonfa tree (only its names and forge recipes are decoded so far).</p>
 </footer>
 
@@ -106,17 +110,20 @@ function render(){
   const list=D[cur],by=new Map(list.map(n=>[n.id,n]));
   const term=q.value.trim().toLowerCase();
   const roots=list.filter(n=>n.par==null);
-  let html='',trees=0,shown=0;
+  if(cur==='Event armor')return renderArmor(term);
+  let html='',trees=0,shown=0,grp=null;
+  if(cur==='Events')roots.sort((a,b)=>(a.grp>b.grp)-(a.grp<b.grp));
   for(const r of roots){
     const rows=[];
     const walk=(n,d)=>{rows.push([n,d]);n.kids.forEach(k=>{const c=by.get(k);if(c)walk(c,d+(c.same?0:1))})};
     walk(r,0);
     const match=n=>!term||(n.name+' '+n.mon+' '+(n.create||n.upgrade||[]).map(x=>x[0]).join(' ')).toLowerCase().includes(term);
     if(term&&!rows.some(([n])=>match(n)))continue;
+    if(cur==='Events'&&r.grp!==grp){grp=r.grp;html+=grp==='new'?'<h3 class="grp">Added by DE\'s MHXX event quests</h3>':'<h3 class="grp">Gunner weapons from other event quests that aren\'t in your box</h3><p class="note">Checked against your DE save from Dec 22. You hadn\'t made any event bowguns or bows yet, so every one is listed.</p>'}
     trees++;shown+=rows.length;
     const last=rows[rows.length-1][0];
-    html+=`<section class="tree"><h2>${esc(r.name.replace(/ Lv1$/,''))} <small>${esc(r.mon)} · ${rows.length} step${rows.length>1?'s':''} · ends at ${esc(last.name)}</small></h2>`;
-    html+=`<div class="row head"><span>Weapon</span><span class="num">Rare</span><span class="num">Atk</span><span class="ele">Element / type</span><span class="num af">Aff</span><span class="num sl">Slots</span><span class="shc">${['Bow','Light Bowgun','Heavy Bowgun'].includes(cur)?'':'Sharpness'}</span></div>`;
+    html+=`<section class="tree"><h2>${esc(r.name.replace(/ Lv1$/,''))} <small>${esc(r.mon)}${r.from&&!r.create?'':''} · ${rows.length} step${rows.length>1?'s':''} · ends at ${esc(last.name)}</small></h2>`;
+    html+=`<div class="row head"><span>Weapon</span><span class="num">Rare</span><span class="num">Atk</span><span class="ele">Element / type</span><span class="num af">Aff</span><span class="num sl">Slots</span><span class="shc">${['Bow','Light Bowgun','Heavy Bowgun'].includes(cur)?'':cur==='Events'?'Sharpness (melee)':'Sharpness'}</span></div>`;
     for(const [n,d] of rows){
       const ele=n.ele.map(([e,v])=>`${esc(e)} ${v}`).join(', ')+(n.extra?(n.ele.length?' · ':'')+esc(n.extra):'');
       const open=allm.checked?' open':'',hit=term&&match(n)?' hit':'';
@@ -126,6 +133,27 @@ function render(){
   }
   out.innerHTML=html||'<p>No weapons match.</p>';
   sum.textContent=`${trees} trees, ${shown} weapons`;
+}
+function renderArmor(term){
+  const list=D['Event armor'],sets=list.filter(a=>a.kind==='set'),pal=list.filter(a=>a.kind==='palico');
+  const RES=['Fire','Water','Thunder','Ice','Dragon'];
+  const mt=m=>m.map(([a,q])=>`<span>${esc(a)}</span> ×${q}`).join(', ');
+  const hit=t=>!term||t.toLowerCase().includes(term);
+  let html='<h3 class="grp">Hunter armor from DE\'s MHXX event quests</h3><p class="note">Defense is the base value at level 1. Click a piece for its forge materials.</p>',n=0,shown=0;
+  for(const a of sets){
+    const txt=[a.name,a.who,a.quest,...a.pieces.flatMap(p=>[p.name,...p.skills.map(x=>x[0]),...p.create.map(x=>x[0])])].join(' ');
+    if(!hit(txt))continue; n++;shown+=a.pieces.length;
+    html+=`<section class="tree"><h2><span style="color:${RC[a.rare]||'inherit'}">${esc(a.title)}</span> <small>${esc(a.who)} · Rare ${a.rare>10?'X':a.rare} · Def ${a.defense} · ${RES.map((r,i)=>r+' '+(a.res[i]>0?'+':'')+a.res[i]).join(', ')} · ${esc(a.quest)}</small></h2>`;
+    html+=`<div class="row arow head"><span>Piece</span><span class="num">Slots</span><span>Skills</span></div>`;
+    for(const p of a.pieces)html+=`<div class="row arow${allm.checked?' open':''}" tabindex="0"><span class="nm"><span class="ind">${esc(p.part)}</span><b>${esc(p.name)}</b></span><span class="num">${'◯'.repeat(p.slots)||'—'}</span><span class="ele">${p.skills.map(([k,v])=>`${esc(k)} ${v>0?'+':''}${v}`).join(', ')}</span></div><div class="mats">Forge: ${mt(p.create)}</div>`;
+    html+='</section>';
+  }
+  const pv=pal.filter(p=>hit(p.name+' '+p.quest+' '+p.create.map(x=>x[0]).join(' ')));
+  if(pv.length){html+='<h3 class="grp">Palico gear from the same quests</h3><section class="tree">';
+    for(const p of pv)html+=`<div class="row arow${allm.checked?' open':''}" tabindex="0"><span class="nm"><span class="ind">${esc(p.part)}</span><b>${esc(p.name)}</b></span><span class="num"></span><span class="ele">${esc(p.quest)}</span></div><div class="mats">Forge: ${mt(p.create)}</div>`;
+    html+='</section>';shown+=pv.length}
+  out.innerHTML=n||pv.length?html:'<p>No armor matches.</p>';
+  sum.textContent=`${n} armor sets, ${pv.length} Palico pieces`;
 }
 out.addEventListener('click',e=>{const r=e.target.closest('.row:not(.head)');if(r)r.classList.toggle('open')});
 out.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('row')){e.preventDefault();e.target.classList.toggle('open')}});
