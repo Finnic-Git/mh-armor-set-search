@@ -135,7 +135,7 @@ function render(){
   sum.textContent=`${trees} trees, ${shown} weapons`;
 }
 function renderArmor(term){
-  const list=D['Event armor'],sets=list.filter(a=>a.kind==='set'),pal=list.filter(a=>a.kind==='palico');
+  const list=D['Event armor'],sets=list.filter(a=>a.kind==='set');
   const RES=['Fire','Water','Thunder','Ice','Dragon'];
   const mt=m=>m.map(([a,q])=>`<span>${esc(a)}</span> ×${q}`).join(', ');
   const hit=t=>!term||t.toLowerCase().includes(term);
@@ -148,12 +148,8 @@ function renderArmor(term){
     for(const p of a.pieces)html+=`<div class="row arow${allm.checked?' open':''}" tabindex="0"><span class="nm"><span class="ind">${esc(p.part)}</span><b>${esc(p.name)}</b></span><span class="num">${'◯'.repeat(p.slots)||'—'}</span><span class="ele">${p.skills.map(([k,v])=>`${esc(k)} ${v>0?'+':''}${v}`).join(', ')}</span></div><div class="mats">Forge: ${mt(p.create)}</div>`;
     html+='</section>';
   }
-  const pv=pal.filter(p=>hit(p.name+' '+p.quest+' '+p.create.map(x=>x[0]).join(' ')));
-  if(pv.length){html+='<h3 class="grp">Palico gear from the same quests</h3><section class="tree">';
-    for(const p of pv)html+=`<div class="row arow${allm.checked?' open':''}" tabindex="0"><span class="nm"><span class="ind">${esc(p.part)}</span><b>${esc(p.name)}</b></span><span class="num"></span><span class="ele">${esc(p.quest)}</span></div><div class="mats">Forge: ${mt(p.create)}</div>`;
-    html+='</section>';shown+=pv.length}
-  out.innerHTML=n||pv.length?html:'<p>No armor matches.</p>';
-  sum.textContent=`${n} armor sets, ${pv.length} Palico pieces`;
+  out.innerHTML=n?html:'<p>No armor matches.</p>';
+  sum.textContent=`${n} armor sets`;
 }
 out.addEventListener('click',e=>{const r=e.target.closest('.row:not(.head)');if(r)r.classList.toggle('open')});
 out.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('row')){e.preventDefault();e.target.classList.toggle('open')}});
