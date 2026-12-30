@@ -119,7 +119,7 @@ function render(){
     walk(r,0);
     const match=n=>!term||(n.name+' '+n.mon+' '+(n.create||n.upgrade||[]).map(x=>x[0]).join(' ')).toLowerCase().includes(term);
     if(term&&!rows.some(([n])=>match(n)))continue;
-    if(cur==='Events'&&r.grp!==grp){grp=r.grp;html+=grp==='new'?'<h3 class="grp">Added by DE\'s MHXX event quests</h3>':'<h3 class="grp">Gunner weapons from other event quests that aren\'t in your box</h3><p class="note">Checked against your DE save from Dec 22. You hadn\'t made any event bowguns or bows yet, so every one is listed.</p>'}
+    if(cur==='Events'&&r.grp!==grp){grp=r.grp;html+=grp==='new'?'<h3 class="grp">Added by DE\'s MHXX event quests</h3>':'<h3 class="grp">Gunner weapons from other event quests that aren\'t in your box</h3><p class="note">Checked against your DE save from Dec 29. You hadn\'t made any event bowguns or bows yet, so every one is listed.</p>'}
     trees++;shown+=rows.length;
     const last=rows[rows.length-1][0];
     html+=`<section class="tree"><h2>${esc(r.name.replace(/ Lv1$/,''))} <small>${esc(r.mon)}${r.from&&!r.create?'':''} · ${rows.length} step${rows.length>1?'s':''} · ends at ${esc(last.name)}</small></h2>`;

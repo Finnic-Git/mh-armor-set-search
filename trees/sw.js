@@ -1,6 +1,6 @@
 // Offline cache for the web app: every file is stored on install, then served from the cache (works with no
 // internet). A new build has a new cache name, so the browser swaps to it the next time it's online.
-const CACHE = 'trees-9e6feb432ff5';
+const CACHE = 'trees-e34a55b1a5d0';
 const FILES = ["./", "data.json", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"];
 
 self.addEventListener('install', ev => {
