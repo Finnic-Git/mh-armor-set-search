@@ -370,6 +370,7 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
           <label class="f">Value (as shown)<input id="cE1v" class="txt" type="number"></label>
           <label class="f cE2">Second element<select id="cE2"></select></label>
           <label class="f cE2">Value (as shown)<input id="cE2v" class="txt" type="number"></label>
+          <label class="f wide" id="cEHidRow" style="display:none" title="Definitive Edition 7.0: some ported weapons hide their element or status until the hunter has Awaken (FreeElemnt +10, or Enlightened Blade). Without it they deal none."><span><input type="checkbox" id="cEHid"> Hidden until Awaken</span></label>
           <label class="f wide" title="Large monsters (Kiranico data). Picking one fills in the hitzones (its best part for your damage type and element) and the status numbers.">Monster<select id="cMon"></select></label>
           <label class="f wide ffbox" title="Frenzy: you catch the Frenzy Virus and overcome it for +15% affinity (+30% with Antivirus), and Chaos Gore weapons' negative affinity turns positive. Overcome is counted for 50% of the hunt (your hunts: 35% and 53%). Ways to get it: the Frenzy Fever Hunter Art, Gore Magala, Chaotic Gore Magala, Shagaru Magala, the Apex monsters (ticked and locked for these), or a frenzied monster in a Definitive Edition quest (tick it yourself). Frenzied monsters keep their normal hitzones (checked in the mod's files)."><span><input type="checkbox" id="cFF"> Frenzy (overcome the virus)</span><small id="cFFhint"></small></label>
           <label class="f" style="display:none" title="Filled in from the monster">Raw hitzone<input id="cHZ" class="txt" type="number"></label>
@@ -684,7 +685,7 @@ function weaponsOf(w) { return ((META.weaponsDB || {})[w] || []).slice().sort((a
 function fillWeapons() {
   const w = $('cWType').value, cur = st.calc.weapon;
   $('cWeapon').innerHTML = '<option value="">(type the stats in yourself)</option>' + weaponsOf(w).map(r => {
-    const e = r[3] ? ' · ' + r[3].replace(/\|/g, ' / ') : '';
+    const e = r[3] ? ' · ' + r[3].replace(/\*/g, ' (Awaken)').replace(/\|/g, ' / ') : '';
     // Bow: its charge shots, and ✗ / + when the bow filter is on (can't meet it / needs skills for it)
     const bw = w === 'Bow' ? bowOf(r[0]) : null, bn = bw ? bowNeed(r[0]) : [];
     const bmark = bw && bowReqOn() ? (bn === null ? '✗ ' : bn.length ? '+ ' : '') : '';
@@ -744,7 +745,8 @@ function pickWeapon() {
   $('cAtk').value = atk; $('cAff').value = aff;
   if (sh) ['cS0', 'cS1', 'cS2'].forEach((id, i) => $(id).value = SHC[sh[i]] || 'white');
   st.calc.sharpManual = false;
-  const es = (ele || '').split('|').filter(Boolean).map(x => { const [a, v] = x.split(' '); return { type: EABBR[a] || '', value: +v }; });
+  const es = (ele || '').split('|').filter(Boolean).map(x => { const [a, v] = x.split(' '); return { type: EABBR[a] || '', value: parseFloat(v), hidden: v.endsWith('*') }; });
+  $('cEHid').checked = es.some(e => e.hidden); $('cEHidRow').style.display = es.some(e => e.hidden) ? '' : 'none';
   // Switch Axe status/element phials act like the weapon's element in sword mode
   let ph = '';
   if (w === 'Switch Axe' && extra) {
@@ -1024,7 +1026,7 @@ let flavHunt = null, flavHuntSeq = 0;
 async function statusHunt(m) {
   const seq = ++flavHuntSeq, wt = $('cWType').value, own = {};
   for (const id of ['cE1', 'cE2']) { const t = $(id).value, v = +$(id + 'v').value; if (t && v) own[t] = v; }
-  const med = k => { const ab = Object.entries(EABBR).find(([, n]) => n === k)[0]; const vs = weaponsOf(wt).flatMap(r => String(r[3] || '').split('|')).filter(x => x.startsWith(ab + ' ')).map(x => +x.split(' ')[1]).filter(v => v > 0).sort((a, b) => a - b); return vs.length ? vs[Math.floor(vs.length / 2)] : 30; };
+  const med = k => { const ab = Object.entries(EABBR).find(([, n]) => n === k)[0]; const vs = weaponsOf(wt).flatMap(r => String(r[3] || '').split('|')).filter(x => x.startsWith(ab + ' ')).map(x => parseFloat(x.split(' ')[1])).filter(v => v > 0).sort((a, b) => a - b); return vs.length ? vs[Math.floor(vs.length / 2)] : 30; };
   const out = {};
   for (const k of ['Para', 'Sleep', 'Poison', 'Blast']) {
     const v = own[k] || med(k), src = own[k] ? 'your weapon' : `a typical ${wt} (median)`;
@@ -1432,7 +1434,7 @@ function readCalc() {
   c.on = true; $('calcOn').checked = true; c.wtype = $('cWType').value; c.style = $('cStyle').value; c.phial = $('cPhial').value;
   c.bloat = n('cBloat'); c.attack = n('cAtk'); c.affinity = n('cAff');
   c.sharp = [$('cS0').value, $('cS1').value, $('cS2').value]; c.hz = n('cHZ'); c.ehz = n('cEHZ'); c.flat = n('cFlat'); c.carts = 0;
-  c.ele = [{ type: $('cE1').value, value: n('cE1v') }, { type: c.wtype === 'Dual Blades' ? $('cE2').value : '', value: n('cE2v') }];
+  c.ele = [{ type: $('cE1').value, value: n('cE1v'), hidden: $('cEHid').checked }, { type: c.wtype === 'Dual Blades' ? $('cE2').value : '', value: n('cE2v'), hidden: $('cEHid').checked }];
   c.weapon = $('cWeapon').value; c.monster = $('cMon').value;
   { const wr = weaponsOf(c.wtype).find(r => r[0] === c.weapon); c.deviant = !!wr && wr.slice(5).includes('X'); }
   c.seregios = SEREGIOS.has(c.weapon);
@@ -1500,6 +1502,7 @@ function writeCalc() {
   ['cS0', 'cS1', 'cS2'].forEach((id, i) => $(id).value = (c.sharp || [])[i] || 'white');
   const e = c.ele || [];
   $('cE1').value = (e[0] || {}).type || ''; $('cE1v').value = (e[0] || {}).value || ''; $('cE2').value = (e[1] || {}).type || ''; $('cE2v').value = (e[1] || {}).value || '';
+  $('cEHid').checked = !!(e[0] || {}).hidden; $('cEHidRow').style.display = $('cEHid').checked ? '' : 'none';
   $('cHZ').value = c.hz; $('cEHZ').value = c.ehz ?? 25; $('cFlat').value = c.flat; $('cCarts').value = c.carts;
   writeMove(c.move || styleMove(c.wtype, $('cStyle').value, $('cPhial').value));
   const s = { ...CALC_ST, ...(c.status || {}) }; for (const [id, k] of STF) $(id).value = s[k];
@@ -2632,7 +2635,7 @@ async function init() {
   for (const id of ['cS0', 'cS1', 'cS2']) $(id).addEventListener('input', () => { st.calc.sharpManual = true; });
 // tap a bar to change the colours by hand (the boxes come back; picking a weapon brings the bars back)
 $('cSharpRow').addEventListener('click', e => { if (e.target.closest('.sb')) { e.preventDefault(); $('cSharpRow').classList.remove('bars'); } });
-  for (const id of ['calcOn', 'cBloat', 'cAtk', 'cAff', 'cS0', 'cS1', 'cS2', 'cE1', 'cE1v', 'cE2', 'cE2v', 'cHZ', 'cEHZ', 'cFlat', 'cCarts', ...MVF.map(x => x[0]), ...STF.map(x => x[0]), ...UPK.map(uid)]) $(id).addEventListener('input', calcChanged);
+  for (const id of ['calcOn', 'cBloat', 'cAtk', 'cAff', 'cS0', 'cS1', 'cS2', 'cE1', 'cE1v', 'cE2', 'cE2v', 'cEHid', 'cHZ', 'cEHZ', 'cFlat', 'cCarts', ...MVF.map(x => x[0]), ...STF.map(x => x[0]), ...UPK.map(uid)]) $(id).addEventListener('input', calcChanged);
   $('best').addEventListener('click', findBest);
   $('autoSharp').addEventListener('change', saveSettings);
   [0, 1, 2, 3, 4].forEach(i => $('res' + i).addEventListener('change', saveSettings));
