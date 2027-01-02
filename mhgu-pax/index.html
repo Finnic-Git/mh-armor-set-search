@@ -356,8 +356,9 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
             <label><input type="checkbox" id="bwCR"> C.Range</label><label><input type="checkbox" id="bwPs"> Poison</label><label><input type="checkbox" id="bwPa"> Para</label>
             <label><input type="checkbox" id="bwSl"> Sleep</label><label><input type="checkbox" id="bwEx"> Exhaust</label><label><input type="checkbox" id="bwBl"> Blast</label>
           </div>
-          <div id="bwShots"></div>
-          <button class="link" id="bwAddShot" type="button">+ Add a shot type</button>
+          <div class="bw-row"><label title="The shot type in the bow's last two charges (where a bow does most of its damage): Adept and the other styles need it in one of them, Valor in both. Load Up counts: it brings in a locked last charge.">Charge shots <select id="bwShot"><option value="">any</option><option value="R">Rapid</option><option value="S">Spread</option><option value="P">Pierce</option><option value="H">Heavy</option></select></label>
+            <label title="Two of the three status coatings: Para, Blast and Poison. Use X Coat skills can add the missing ones."><input type="checkbox" id="bwStatus"> Status (2 of Para, Blast, Poison)</label></div>
+          <div class="bw-hint" id="bwShotHint" style="color:var(--mute);font-size:11.5px"></div>
           <div class="bw-info" id="bwInfo"></div>
         </div>
         <div class="grid3" id="cSharpRow" title="The weapon's sharpness bar (Rebalanced and Definitive Edition data), without and with Sharpness +1 / +2. The dotted line is where the calculator puts your average sharpness over the hunt. Tap a bar to set the colours by hand.">
@@ -610,33 +611,42 @@ const SHOTN = { R: 'Rapid', S: 'Spread', P: 'Pierce', H: 'Heavy' };
 const COATN = { P1: 'Power Lv1', P2: 'Power Lv2', E1: 'Element Lv1', E2: 'Element Lv2', CR: 'C.Range', Ps: 'Poison', Pa: 'Para', Sl: 'Sleep', Ex: 'Exhaust', Bl: 'Blast' };
 const COAT_SKILL = { CR: 'Use C.Range Coat', Ps: 'Use Poison Coat', Pa: 'Use Para Coat', Sl: 'Use Sleep Coat', Ex: 'Use Exhaust Coat', Bl: 'Use Blast Coat' };
 const bowOf = name => (META.bowsDB || {})[name] || null;
-function bowReq() { const r = st.calc.bowReq || (st.calc.bowReq = { P: 0, E: 0, coats: [], shots: [] }); r.coats = r.coats || []; r.shots = r.shots || []; return r; }
-function bowReqOn() { const r = bowReq(); return !!(r.P || r.E || r.coats.length || r.shots.some(x => x.t)); }
-// the skills a bow needs to meet the bow filter ([] = it meets it as it is), or null when it can't
-function bowNeed(name) {
-  if ($('cWType').value !== 'Bow' || !bowReqOn()) return [];
-  const b = bowOf(name); if (!b) return null;
+function bowReq() { const r = st.calc.bowReq || (st.calc.bowReq = { P: 0, E: 0, coats: [], shot: '', status: false }); r.coats = r.coats || []; delete r.shots; r.shot = r.shot || ''; r.status = !!r.status; return r; }
+function bowReqOn() { const r = bowReq(); return !!(r.P || r.E || r.coats.length || r.shot || r.status); }
+const bowValor = () => $('cStyle').value === 'Valor';
+// a bow's last two usable charges (Nick, Jan 1 2027): Load Up brings in its one locked charge
+function bowFinals(b, lu) {
+  let top = Math.min(4, Math.max(1, b.tame || 4));
+  if (lu && top < 4 && b.shots[top]) top++;
+  return [top - 1, top].filter(k => k >= 1).map(k => b.shots[k - 1] || '');
+}
+// the ways a bow can meet the bow filter: each a list of skills to add ([] = as it is); none when it can't.
+// Charge shots: the type in one of the last two charges (Valor: both), Load Up may bring it in. Status: two of
+// Para, Blast and Poison, Use X Coat adding the missing ones (so a bow may have two or three ways)
+function bowNeedOpts(name) {
+  if ($('cWType').value !== 'Bow' || !bowReqOn()) return [[]];
+  const b = bowOf(name); if (!b) return [];
   const r = bowReq(), c = b.coats || {}, need = [];
   for (const [k, sk1, skAll] of [['P', 'Power Phial (Lv1)', 'Power Phial (All)'], ['E', 'Element Phial (Lv1)', 'Element Phial (All)']]) {
     if (r[k] === 1 && !c[k + '1'] && !c[k + '2']) need.push(sk1);
     if (r[k] === 2 && !c[k + '2']) need.push(skAll);
   }
   for (const k of r.coats) if (!c[k] && COAT_SKILL[k]) need.push(COAT_SKILL[k]);
-  // a shot: type at this level or higher, on the charge asked for (or any); the locked last charge needs Load Up
-  let lu = false;
-  for (const q of r.shots) {
-    if (!q.t) continue;
-    let ok = false, viaLU = false;
-    b.shots.forEach((s, i) => {
-      if (!s || s[0] !== q.t || +s.slice(1) < (q.lv || 1) || (q.ch && q.ch !== i + 1)) return;
-      if (i + 1 <= b.tame) ok = true; else if (i + 1 === b.tame + 1) viaLU = true;
-    });
-    if (!ok && !viaLU) return null;
-    if (!ok) lu = true;
+  if (r.shot) {
+    const fits = f => { const m = f.filter(x => x && x[0] === r.shot).length; return bowValor() ? m === f.length && m > 0 : m > 0; };
+    if (!fits(bowFinals(b, false))) { if (fits(bowFinals(b, true))) need.push('Load Up'); else return []; }
   }
-  if (lu) need.push('Load Up');
-  return need;
+  if (!r.status) return [need];
+  const three = ['Pa', 'Bl', 'Ps'], miss = three.filter(k => !c[k] && !need.includes(COAT_SKILL[k]));
+  const k = 2 - (3 - miss.length);
+  if (k <= 0) return [need];
+  const out = [];
+  if (k === 1) for (const m of miss) out.push(need.concat([COAT_SKILL[m]]));
+  else for (let i = 0; i < miss.length; i++) for (let j = i + 1; j < miss.length; j++) out.push(need.concat([COAT_SKILL[miss[i]], COAT_SKILL[miss[j]]]));
+  return out;
 }
+// the first (fewest skills) way, or null when it can't
+function bowNeed(name) { const o = bowNeedOpts(name); return o.length ? o[0] : null; }
 // the skills list with the bow's needs added (a higher level of the same skill already there covers it)
 function withBowNeeds(list, need) {
   let out = list.slice();
@@ -656,10 +666,8 @@ function bowInfoHTML(name) {
 }
 function renderBowShots() {
   const r = bowReq();
-  $('bwShots').innerHTML = r.shots.map((q, i) => `<div class="bw-shot"><select data-i="${i}" data-k="t"><option value="">Shot type</option>${Object.entries(SHOTN).map(([k, v]) => `<option value="${k}"${q.t === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
-    <select data-i="${i}" data-k="lv">${[1, 2, 3, 4, 5].map(l => `<option value="${l}"${(q.lv || 1) === l ? ' selected' : ''}>Lv${l}${l < 5 ? '+' : ''}</option>`).join('')}</select>
-    <select data-i="${i}" data-k="ch"><option value="0">any charge</option>${[1, 2, 3, 4].map(c => `<option value="${c}"${q.ch === c ? ' selected' : ''}>on charge ${c}</option>`).join('')}</select>
-    <button class="x" type="button" data-del="${i}" title="Remove" aria-label="Remove shot type">×</button></div>`).join('');
+  $('bwShot').value = r.shot || ''; $('bwStatus').checked = !!r.status;
+  $('bwShotHint').textContent = r.shot ? (bowValor() ? `Valor: ${SHOTN[r.shot]} in both of the last two charges.` : `${SHOTN[r.shot]} in at least one of the last two charges.`) + ' Load Up counts.' : '';
 }
 function writeBow() {
   const r = bowReq();
@@ -671,13 +679,18 @@ function bowVis() {
   const on = $('cWType').value === 'Bow';
   $('bowBox').style.display = on ? '' : 'none';
   if (!on) return;
-  const w = $('cWeapon').value, need = w ? bowNeed(w) : [];
-  $('bwInfo').innerHTML = w && bowOf(w) ? `<b>${esc(w)}</b>: ${bowInfoHTML(w)}${bowReqOn() ? `<br>${need === null ? '✗ Can\'t meet the bow filter, even with skills.' : need.length ? 'Meets the filter with ' + need.map(esc).join(', ') + ' (added to the search).' : '✓ Meets the filter as it is.'}` : ''}` : 'Pick a bow to see its charges and coatings.';
+  renderBowShots();
+  const w = $('cWeapon').value, opts = w ? bowNeedOpts(w) : [[]];
+  const txt = !opts.length ? '✗ Can\'t meet the bow filter, even with skills.' : !opts[0].length ? '✓ Meets the filter as it is.'
+    : opts.length === 1 ? 'Meets the filter with ' + opts[0].map(esc).join(', ') + ' (added to the search).'
+    : 'Meets the filter with ' + opts.map(o => o.map(esc).join(' + ')).join(', or ') + ' (the build tries each).';
+  $('bwInfo').innerHTML = w && bowOf(w) ? `<b>${esc(w)}</b>: ${bowInfoHTML(w)}${bowReqOn() ? `<br>${txt}` : ''}` : 'Pick a bow to see its charges and coatings.';
 }
 function bowChanged() {
   const r = bowReq();
   r.P = +$('bwP').value; r.E = +$('bwE').value;
   r.coats = Object.keys(COAT_SKILL).filter(k => $('bw' + k).checked);
+  r.shot = $('bwShot').value; r.status = $('bwStatus').checked;
   const cur = $('cWeapon').value; fillWeapons(); $('cWeapon').value = cur;
   bowVis(); saveSettings();
 }
@@ -1638,11 +1651,11 @@ function weaponPool(flav, shellOk) {
       : flav === 'status' ? !f.some(x => STATUSES.includes(x))
       : flav === 'element' ? !f.some(x => ELS.includes(x))
       : flav !== '*' && !f.includes(flav)) continue; // raw = no element (status is fine), or a high-attack elemental
-    const bn = bowNeed(r[0]);
-    if (bn === null) { bowOut++; continue; } // the bow filter: no skill gets it there
+    const bo = bowNeedOpts(r[0]);
+    if (!bo.length) { bowOut++; continue; } // the bow filter: no skill gets it there
     readCalc();
     const calc = JSON.parse(JSON.stringify(st.calc));
-    cands.push({ name: r[0], calc, slots: st.weaponSlots, me: false, bn });
+    for (const bn of bo) cands.push({ name: r[0], calc, slots: st.weaponSlots, me: false, bn }); // each way to meet it
   }
   return { cands, skipped, bowOut };
 }
@@ -1705,9 +1718,12 @@ async function findBestIn(flav, cands, skipped, skills, keep, wt, opt = {}) {
       // line) finds the best fix, so a blue weapon that reaches purple with
       // Sharpness +2 isn't pushed down by a Mind's Eye it doesn't need
       if (c.me && !r.error) r.added = ["Mind's Eye"].concat((r.added || []).filter(n => n !== "Mind's Eye"));
-      tried.push({ name: c.name, dps: r.error ? null : r.dps, screen: c.screen, me: c.me, slots: c.slots });
+      // a bow with several ways to meet the bow filter is tried once per way; it keeps its best
+      const prev = tried.find(t => t.name === c.name), dps = r.error ? null : r.dps;
+      if (!prev) tried.push({ name: c.name, dps, screen: c.screen, me: c.me, slots: c.slots });
+      else if (dps != null && (prev.dps == null || dps > prev.dps)) prev.dps = dps;
       if (!r.error && (c.bn || []).length) r.bowNeed = c.bn;
-      if (!r.error) triedRes.set(c.name, r);
+      if (!r.error && (!triedRes.has(c.name) || r.dps > triedRes.get(c.name).dps)) triedRes.set(c.name, r);
       else if (/No set has the skills/.test(r.error) && !r.uncertain) failSlots = Math.max(failSlots, c.slots);
       if (!r.error && (!best || r.dps > best.r.dps)) best = { name: c.name, r };
     });
@@ -1716,7 +1732,7 @@ async function findBestIn(flav, cands, skipped, skills, keep, wt, opt = {}) {
   const name = best ? best.name : keep;
   $('cWeapon').value = name; pickWeapon(); readForm(); saveSettings();
   if (!best) return { error: `No set fits the skills you need, even with a ${failSlots}-slot weapon${failSlots < 3 ? ', and no ' + wt + ' with more slots is in the list' : ''}.` };
-  best.r.weapon = name; best.r.pool = cands.map(c => ({ name: c.name, calc: c.calc, slots: c.slots, screen: c.screen })); best.r.tried = tried; best.r.stopped = !besting; best.r.cut = cut; best.r.ranked = cands.length; best.r.skipped = skipped; best.r.bowOut = cands.bowOut || 0; best.r.meCount = cands.filter(c => c.me).length;
+  best.r.weapon = name; best.r.pool = cands.map(c => ({ name: c.name, calc: c.calc, slots: c.slots, screen: c.screen })); best.r.tried = tried; best.r.stopped = !besting; best.r.cut = cut; best.r.ranked = new Set(cands.map(c => c.name)).size; best.r.skipped = skipped; best.r.bowOut = cands.bowOut || 0; best.r.meCount = cands.filter(c => c.me).length;
   return best.r;
 }
 // "Element, any": one armor set (skills, armor, decorations) for a spread of five
@@ -1831,15 +1847,24 @@ async function findBest() {
   }
   $('calcOn').checked = true; saveSettings(); calcVis();
   if (!st.calc.attack) { $('status').textContent = 'Pick a weapon first.'; return; }
-  const bneed = bowNeed($('cWeapon').value);
-  if (bneed === null) { $('status').textContent = `${$('cWeapon').value || 'This bow'} can't meet the bow filter, even with skills. Change the filter, pick another bow, or let the finder pick one.`; return; }
-  const skills = withBowNeeds(st.need.map(n => skillByName(n)).filter(Boolean).map(s => s.name), bneed);
+  const bopts = bowNeedOpts($('cWeapon').value);
+  if (!bopts.length) { $('status').textContent = `${$('cWeapon').value || 'This bow'} can't meet the bow filter, even with skills. Change the filter, pick another bow, or let the finder pick one.`; return; }
+  let bneed = bopts[0];
+  const base0 = st.need.map(n => skillByName(n)).filter(Boolean).map(s => s.name);
+  const skills = withBowNeeds(base0, bneed);
   const meHere = meMode && !hasMindsEye(skills) && !!bounceParts(st.calc, skills, await mixOf(st.calc, skills));
   if (meHere) skills.push("Mind's Eye");
   besting = true; $('best').textContent = 'Stop'; const t0 = Date.now();
   const tick = setInterval(() => { $('status').textContent = `Trying skill combinations… ${((Date.now() - t0) / 1000).toFixed(0)} s (up to 90 s)`; }, 500);
   let r;
   try { r = await api('/api/best', { ...st, expand: bneed.slice(), onlyArmor: [], skills }); } catch (e) { r = { error: e.message }; }
+  // the bow filter's other ways (Status: which coating skills to add): the best one wins
+  for (const alt of bopts.slice(1)) {
+    if (!besting) break;
+    const sk2 = withBowNeeds(base0, alt).concat(meHere ? ["Mind's Eye"] : []);
+    let r2; try { r2 = await api('/api/best', { ...st, expand: alt.slice(), onlyArmor: [], skills: sk2 }); } catch (e) { r2 = { error: e.message }; }
+    if (!r2.error && (r.error || r2.dps > r.dps)) { r = r2; bneed = alt; }
+  }
   if (!r.error && bneed.length) r.bowNeed = bneed;
   clearInterval(tick); besting = false; $('best').textContent = 'Build the highest-DPS set';
   if (r.error) { $('status').textContent = r.error; return; }
@@ -2622,9 +2647,8 @@ async function init() {
   $('cWType').addEventListener('change', () => { const w = WTYPES.find(x => x[0] === $('cWType').value); if (w) $('cBloat').value = w[1]; st.calc.weapon = ''; fillWeapons(); restyle(); applyMonster(); bowVis(); });
   $('cWeapon').addEventListener('change', () => { pickWeapon(); calcChanged(); bowVis(); });
   for (const id of ['bwP', 'bwE', ...Object.keys(COAT_SKILL).map(k => 'bw' + k)]) $(id).addEventListener('change', bowChanged);
-  $('bwAddShot').addEventListener('click', () => { bowReq().shots.push({ t: '', lv: 1, ch: 0 }); renderBowShots(); });
-  $('bwShots').addEventListener('change', e => { const el = e.target.closest('select'); if (!el) return; const q = bowReq().shots[+el.dataset.i]; if (!q) return; q[el.dataset.k] = el.dataset.k === 't' ? el.value : +el.value; bowChanged(); });
-  $('bwShots').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; bowReq().shots.splice(+b.dataset.del, 1); renderBowShots(); bowChanged(); });
+  $('bwShot').addEventListener('change', bowChanged); $('bwStatus').addEventListener('change', bowChanged);
+  $('cStyle').addEventListener('change', () => { if ($('cWType').value === 'Bow') bowChanged(); }); // Valor asks for both charges
   document.querySelector('aside').addEventListener('change', () => scheduleMarks()); // style, monster, uptimes...
   $('cMon').addEventListener('change', () => { syncFrenzyBox(); applyMonster(); calcChanged(); });
   $('cFF').addEventListener('change', () => { calcChanged(); });
