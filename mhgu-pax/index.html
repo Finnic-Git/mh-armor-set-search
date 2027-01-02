@@ -214,6 +214,11 @@ main { overflow-y: auto; min-height: 0; padding: 14px 18px 30px; }
 .bb-skills { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 6px; font: 600 19px var(--display); color: #10263b; }
 .bb-skills .comp, .bb-sub .comp { font-weight: 400; font-size: 13px; color: var(--mute); }
 .bb-sub { font-size: 13.5px; margin-bottom: 4px; }
+.bwi { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; line-height: 1.35; }
+.bwi > span { color: var(--mute); }
+.bwi small { color: var(--mute); }
+.bb-bow { margin-top: 12px; padding-top: 9px; border-top: 1px solid #d3e0ee; }
+.shotbox { margin-top: 7px; }
 .extra { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px 8px; margin-bottom: 10px; }
 .extra-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .extra-head b { font: 600 14px var(--display); }
@@ -320,7 +325,7 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
       </div>
       <div class="defreq" title="The armor's defense when fully upgraded (as in the result headers) must be at least this. Charms and skills aren't counted.">
         <span>Need defense of at least:</span>
-        <input type="range" id="minDef" min="590" max="900" step="10" value="590"><b id="minDefV">any</b>
+        <input type="range" id="minDef" min="590" max="900" step="10" value="590" title="Blademaster sets 600 to 900, gunner sets 300 to 600 (gunner armor has about half the defense)"><b id="minDefV">any</b>
       </div>
     </fieldset>
 
@@ -353,22 +358,19 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
           <div class="bw-row"><span style="color:var(--mute)">Coatings:</span>
             <label>Power <select id="bwP"><option value="0">—</option><option value="1">Lv1+</option><option value="2">Lv2</option></select></label>
             <label>Element <select id="bwE"><option value="0">—</option><option value="1">Lv1+</option><option value="2">Lv2</option></select></label>
-            <label><input type="checkbox" id="bwCR"> C.Range</label><label><input type="checkbox" id="bwPs"> Poison</label><label><input type="checkbox" id="bwPa"> Para</label>
-            <label><input type="checkbox" id="bwSl"> Sleep</label><label><input type="checkbox" id="bwEx"> Exhaust</label><label><input type="checkbox" id="bwBl"> Blast</label>
           </div>
           <div class="bw-row"><label title="The shot type in the bow's last two charges (where a bow does most of its damage): Adept and the other styles need it in one of them, Valor in both. Load Up counts: it brings in a locked last charge.">Charge shots <select id="bwShot"><option value="">any</option><option value="R">Rapid</option><option value="S">Spread</option><option value="P">Pierce</option><option value="H">Heavy</option></select></label>
             <label title="Two of the three status coatings: Para, Blast and Poison. Use X Coat skills can add the missing ones, in the order Para, Blast, Poison."><input type="checkbox" id="bwStatus"> Status (2 of Para, Blast, Poison)</label></div>
-          <div class="bw-hint" id="bwShotHint" style="color:var(--mute);font-size:11.5px"></div>
-          <div class="bw-info" id="bwInfo"></div>
         </div>
         <div class="grid3" id="cSharpRow" title="The weapon's sharpness bar (Rebalanced and Definitive Edition data), without and with Sharpness +1 / +2. The dotted line is where the calculator puts your average sharpness over the hunt. Tap a bar to set the colours by hand.">
           <label class="f">Sharpness<select id="cS0"></select><div class="sb"></div></label>
           <label class="f">with +1<select id="cS1"></select><div class="sb"></div></label>
           <label class="f">with +2<select id="cS2"></select><div class="sb"></div></label>
         </div>
+        <div class="bowbox shotbox" id="shotBox" style="display:none"><div class="bw-h" id="shotHead">Bow</div><div id="bwInfo"></div></div>
         <div class="grid2" style="margin-top:7px">
-          <label class="f">Element / status<select id="cE1"></select></label>
-          <label class="f">Value (as shown)<input id="cE1v" class="txt" type="number"></label>
+          <label class="f cE1">Element / status<select id="cE1"></select></label>
+          <label class="f cE1">Value (as shown)<input id="cE1v" class="txt" type="number"></label>
           <label class="f cE2">Second element<select id="cE2"></select></label>
           <label class="f cE2">Value (as shown)<input id="cE2v" class="txt" type="number"></label>
           <label class="f wide" id="cEHidRow" style="display:none" title="Definitive Edition 7.0: some ported weapons hide their element or status until the hunter has Awaken (FreeElemnt +10, or Enlightened Blade). Without it they deal none."><span><input type="checkbox" id="cEHid"> Hidden until Awaken</span></label>
@@ -611,7 +613,7 @@ const SHOTN = { R: 'Rapid', S: 'Spread', P: 'Pierce', H: 'Heavy' };
 const COATN = { P1: 'Power Lv1', P2: 'Power Lv2', E1: 'Element Lv1', E2: 'Element Lv2', CR: 'C.Range', Ps: 'Poison', Pa: 'Para', Sl: 'Sleep', Ex: 'Exhaust', Bl: 'Blast' };
 const COAT_SKILL = { CR: 'Use C.Range Coat', Ps: 'Use Poison Coat', Pa: 'Use Para Coat', Sl: 'Use Sleep Coat', Ex: 'Use Exhaust Coat', Bl: 'Use Blast Coat' };
 const bowOf = name => (META.bowsDB || {})[name] || null;
-function bowReq() { const r = st.calc.bowReq || (st.calc.bowReq = { P: 0, E: 0, coats: [], shot: '', status: false }); r.coats = r.coats || []; delete r.shots; r.shot = r.shot || ''; r.status = !!r.status; return r; }
+function bowReq() { const r = st.calc.bowReq || (st.calc.bowReq = { P: 0, E: 0, coats: [], shot: '', status: false }); r.coats = []; /* coating boxes gone (Jan 1 2027); Status covers Para/Blast/Poison */ delete r.shots; r.shot = r.shot || ''; r.status = !!r.status; return r; }
 function bowReqOn() { const r = bowReq(); return !!(r.P || r.E || r.coats.length || r.shot || r.status); }
 const bowValor = () => $('cStyle').value === 'Valor';
 // a bow's last two usable charges (Nick, Jan 1 2027): Load Up brings in its one locked charge
@@ -659,37 +661,50 @@ function bowShort(b) { return b.shots.map((s, i) => s ? (i + 1 > b.tame ? '🔒'
 function bowInfoHTML(name) {
   const b = bowOf(name); if (!b) return '';
   const c = b.coats || {}, coats = Object.keys(COATN).filter(k => c[k]).map(k => COATN[k] + (c[k] === 2 ? ' (boosted)' : ''));
-  return `Arc: <b>${esc(b.arc)}</b> · Charges: ${b.shots.map((s, i) => s ? `${i + 1} <b>${esc(shotTxt(s))}</b>${i + 1 > b.tame ? ' (Load Up)' : ''}` : '').filter(Boolean).join(' · ')} · Coatings: ${coats.length ? coats.map(esc).join(', ') : 'none'}`;
+  // one line per charge and per coating (Nick, Jan 1 2027: readable at a glance)
+  return `<div class="bwi"><span>Arc</span><b>${esc(b.arc)}</b><span>Charges</span><div>${b.shots.map((s, i) => s ? `${i + 1} <b>${esc(shotTxt(s))}</b>${i + 1 > b.tame ? ' <small>(Load Up)</small>' : ''}` : '').filter(Boolean).join('<br>')}</div><span>Coatings</span><div>${coats.length ? coats.map(esc).join('<br>') : 'none'}</div></div>`;
 }
 function renderBowShots() {
   const r = bowReq();
   $('bwShot').value = r.shot || ''; $('bwStatus').checked = !!r.status;
-  $('bwShotHint').textContent = r.shot ? (bowValor() ? `Valor: ${SHOTN[r.shot]} in both of the last two charges.` : `${SHOTN[r.shot]} in at least one of the last two charges.`) + ' Load Up counts.' : '';
 }
 function writeBow() {
   const r = bowReq();
   $('bwP').value = String(r.P || 0); $('bwE').value = String(r.E || 0);
-  for (const k of Object.keys(COAT_SKILL)) $('bw' + k).checked = r.coats.includes(k);
   renderBowShots(); bowVis();
 }
 function bowVis() {
-  const on = $('cWType').value === 'Bow';
+  const wt = $('cWType').value, on = wt === 'Bow', gun = wt === 'Light Bowgun' || wt === 'Heavy Bowgun';
   $('bowBox').style.display = on ? '' : 'none';
+  // the weapon's own box: a bow's arc, charges and coatings; a bowgun's ammo (in place of the element, bowguns have none)
+  $('shotBox').style.display = on || gun ? '' : 'none';
+  document.querySelectorAll('.cE1').forEach(x => x.style.display = gun ? 'none' : '');
+  const w = $('cWeapon').value;
+  if (gun) { $('shotHead').textContent = 'Ammo'; $('bwInfo').innerHTML = '<span style="color:var(--mute)">Bowgun ammo isn\'t in the app\'s data yet.</span>'; return; }
   if (!on) return;
   renderBowShots();
-  const w = $('cWeapon').value, opts = w ? bowNeedOpts(w) : [[]];
-  const txt = !opts.length ? '✗ Can\'t meet the bow filter, even with skills.' : !opts[0].length ? '✓ Meets the filter as it is.'
-    : opts.length === 1 ? 'Meets the filter with ' + opts[0].map(esc).join(', ') + ' (added to the search).'
-    : 'Meets the filter with ' + opts.map(o => o.map(esc).join(' + ')).join(', or ') + ' (the build tries each).';
-  $('bwInfo').innerHTML = w && bowOf(w) ? `<b>${esc(w)}</b>: ${bowInfoHTML(w)}${bowReqOn() ? `<br>${txt}` : ''}` : 'Pick a bow to see its charges and coatings.';
+  $('shotHead').innerHTML = w && bowOf(w) ? esc(w) : 'Bow';
+  $('bwInfo').innerHTML = w && bowOf(w) ? bowInfoHTML(w) : '<span style="color:var(--mute)">Pick a bow to see its charges and coatings.</span>';
 }
 function bowChanged() {
   const r = bowReq();
   r.P = +$('bwP').value; r.E = +$('bwE').value;
-  r.coats = Object.keys(COAT_SKILL).filter(k => $('bw' + k).checked);
   r.shot = $('bwShot').value; r.status = $('bwStatus').checked;
   const cur = $('cWeapon').value; fillWeapons(); $('cWeapon').value = cur;
   bowVis(); saveSettings();
+}
+// Need defense of at least: gunner armor has about half a blademaster's defense (Nick, Jan 1 2027), so the slider has
+// its own range and its own setting for each (the leftmost stop is "any")
+const DEF_RANGE = { 1: [590, 900], 2: [290, 600] };
+const defRange = () => DEF_RANGE[st.hunterType === 2 ? 2 : 1];
+const defKey = () => st.hunterType === 2 ? 'minDefGun' : 'minDefBlade';
+function syncDefSlider() {
+  if (st.minDefBlade === undefined) st.minDefBlade = st.minDef >= 600 ? st.minDef : 0; // settings from before v163
+  if (st.minDefGun === undefined) st.minDefGun = 0;
+  const [lo, hi] = defRange(), v = st[defKey()] || 0, el = $('minDef');
+  el.min = lo; el.max = hi; el.value = v > lo ? Math.min(v, hi) : lo;
+  st.minDef = v > lo ? Math.min(v, hi) : 0;
+  $('minDefV').textContent = st.minDef || 'any';
 }
 function weaponsOf(w) { return ((META.weaponsDB || {})[w] || []).slice().sort((a, b) => a[0].localeCompare(b[0])); }
 function fillWeapons() {
@@ -699,7 +714,7 @@ function fillWeapons() {
     // Bow: its charge shots, and ✗ / + when the bow filter is on (can't meet it / needs skills for it)
     const bw = w === 'Bow' ? bowOf(r[0]) : null, bn = bw ? bowNeed(r[0]) : [];
     const bmark = bw && bowReqOn() ? (bn === null ? '✗ ' : bn.length ? '+ ' : '') : '';
-    return `<option value="${esc(r[0])}">${bmark}${weaponOut(r[0]) ? '⊘ ' : ''}${esc(r[0])}${isDeviant(r) ? ' (Deviant)' : r[6] ? ` (R${r[6]}${r[8] === 'DE' ? ', Definitive Edition' : ''})` : ''} — ${r[1]}${r[2] ? (r[2] > 0 ? ' +' : ' ') + r[2] + '%' : ''}${esc(e)}${r[7] ? ' · ' + esc(r[7]) : ''}${bw ? ' · ' + esc(bowShort(bw)) + ' · ' + esc(bw.arc) : ''} · ${'●'.repeat(r[5]) + '○'.repeat(3 - r[5])}</option>`;
+    return `<option value="${esc(r[0])}">${bmark}${weaponOut(r[0]) ? '⊘ ' : ''}${esc(r[0])}${isDeviant(r) ? ' (Deviant)' : r[6] ? ` (R${r[6]}${r[8] === 'DE' ? ', Definitive Edition' : ''})` : ''} — ${r[1]}${r[2] ? (r[2] > 0 ? ' +' : ' ') + r[2] + '%' : ''}${esc(e)}</option>`; // (Jan 1 2027: phial, shots, arc and slots left out, less noise)
   }).join('');
   $('cWeapon').value = weaponsOf(w).some(r => r[0] === cur) ? cur : '';
   drawSharp();
@@ -780,7 +795,7 @@ function pickWeapon() {
   const reSearch = st.weaponSlots !== slots && results.length && !running && st.tab !== 'calc';
   st.weaponSlots = slots;
   if (reSearch) setTimeout(search, 300);
-  st.hunterType = ['Light Bowgun', 'Heavy Bowgun', 'Bow'].includes(w) ? 2 : 1;
+  st.hunterType = ['Light Bowgun', 'Heavy Bowgun', 'Bow'].includes(w) ? 2 : 1; syncDefSlider();
   for (const [id, key] of [['wslots', 'weaponSlots'], ['ht', 'hunterType']]) $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === st[key])));
   renderSkills();
   applyMonster();
@@ -1311,7 +1326,7 @@ async function api(path, body) {
 function segInit(id, key) {
   const el = $(id);
   const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === st[key])));
-  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = +b.dataset.v; sync(); if (key === 'hunterType') renderSkills(); });
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = +b.dataset.v; sync(); if (key === 'hunterType') { renderSkills(); syncDefSlider(); } });
   sync();
 }
 
@@ -1394,7 +1409,7 @@ function readForm() {
   st.autoSharp = $('autoSharp').checked; st.sort = $('sort').value; st.charmMode = $('charmMode').value; st.maxResults = +$('maxResults').value;
   for (const k of CHECKS) st[k] = $(k).checked;
   st.resLevel = +$('resLevel').value || 25; st.minRes = [0, 1, 2, 3, 4].map(i => $('res' + i).checked ? st.resLevel : 0);
-  st.minDef = +$('minDef').value >= 600 ? +$('minDef').value : 0; // the leftmost stop means any
+  { const lo = defRange()[0], v = +$('minDef').value; st.minDef = v > lo ? v : 0; st[defKey()] = st.minDef; } // the leftmost stop means any
   readCalc();
 }
 const UPK = ['enragedLow', 'enragedG', 'latent', 'full', 'red', 'low', 'mid', 'status'];
@@ -1557,7 +1572,7 @@ function writeForm() {
   for (const k of CHECKS) $(k).checked = !!st[k];
   [0, 1, 2, 3, 4].forEach(i => $('res' + i).checked = !!(st.minRes && st.minRes[i]));
   $('resLevel').value = String(st.resLevel === 15 ? 15 : 25);
-  $('minDef').value = st.minDef >= 600 ? st.minDef : 590; $('minDefV').textContent = st.minDef >= 600 ? st.minDef : 'any';
+  syncDefSlider();
   writeCalc();
 }
 
@@ -2140,9 +2155,10 @@ function bestBox() {
     <div class="bb-sub">Manage Sharpness, top ${so.length}: ${so.map((x, i) => `${i === r.sharpUsed ? `<b>${esc(x.weapon)}</b>` : `<button class="link inl sharpUse" type="button" data-i="${i}" title="Show this set">${esc(x.weapon)}</button>`} (${esc(comboLabel(x.combo))}) ${x.res.dps}`).join(' · ')}</div>` : r.weapon && r.tried ? `<div class="bb-head">${isTop ? 'Best weapon' : 'Another weapon from the search'}</div><div class="bb-skills"><span>${esc(r.weapon)}</span>${rar ? `<span class="bb-rar">${rar}</span>` : ''}</div>
     <div class="bb-sub${r.spread ? ' bb-pre' : ''}"><span class="bb-pre">Rated ${r.ranked} weapons${r.skipped ? ` (${r.skipped} excluded)` : ''}${r.bowOut ? ` (${r.bowOut} left out by the bow filter)` : ''}${r.spread ? '' : `; best of ${r.tried.length} exact set searches`}${r.cut ? `; ${r.cut} more that might do better weren't checked (time limit)` : ''}${r.stopped ? ' (stopped early)' : ''}${r.spread ? '.' : ': '}</span>${r.spread ? '' : [...r.tried].filter(t => t.dps != null).sort((a, b) => b.dps - a.dps).slice(0, 4).map(t => `${t.name === r.weapon ? `<b>${esc(t.name)}</b>` : triedRes.has(t.name) ? `<button class="link inl wpick" type="button" data-w="${esc(t.name)}" title="Show this weapon's best set">${esc(t.name)}</button>` : esc(t.name)}${t.me ? ' (+ Mind\'s Eye)' : ''} ${t.dps == null ? '(no set fits)' : t.dps}`).join(' · ')}</div>` : '';
   const bw = st.calc.wtype === 'Bow' ? (r.weapon || st.calc.weapon) : '';
-  const bowLine = bw && bowOf(bw) ? `<div class="bb-sub" style="font-size:12.5px">${r.weapon ? '' : `<b>${esc(bw)}</b>: `}${bowInfoHTML(bw)}${(r.bowNeed || []).length ? `<br>For the bow filter: ${r.bowNeed.map(esc).join(', ')}` : ''}</div>` : '';
+  const bowLine = bw && bowOf(bw) ? `<div class="bb-sub${wpn ? ' bb-bow' : ''}">${wpn ? '' : `<b>${esc(bw)}</b>`}${bowInfoHTML(bw)}</div>` : ''; // a rule under the weapon list
+  const big = [...new Set((r.bowNeed || []).concat(r.added || []))]; // the bow filter's skills (Use Para Coat...) with the others
   return `<div class="bestbox">${wpn}${bowLine}
-    <div class="bb-skills">${(r.added || []).length ? r.added.map(n => `<span>${withComp(n)}</span>`).join('') : '<span>None needed</span>'}</div>
+    <div class="bb-skills">${big.length ? big.map(n => `<span>${withComp(n)}</span>`).join('') : '<span>None needed</span>'}</div>
     ${r.spread ? `<div class="bb-sub"><b>${esc(r.spread.label)}</b> (${r.spread.picks.map(x => `${esc(x.name)} <span style="color:var(--mute)">${x.el.toLowerCase()}${x.dev && r.spread.label !== 'Deviant' ? ' Deviant' : ''}</span>`).join(' · ')}) · ${r.spread.avg} average${r.spread.others.length ? `<span class="bb-pre"> · ${r.spread.others.map(o => `${esc(o.label)} ${o.avg}${o.n < 5 ? ` (${o.n} elements)` : ''}`).join(' · ')}</span>` : ''}</div>` : ''}
     ${(() => { const top = shownOrder()[0], d = r.reDps && top && top.calc && top.calc.dps != null ? top.calc.dps : r.dps; return `<div class="bb-sub"><b>DPS ${d}</b>, ${d >= r.baseDps ? 'up from' : 'vs'} ${r.baseDps} with your skills alone</div>`; })()}
     ${r.bounce ? `<div class="bb-sub" style="color:var(--warn,#b45309)">${esc(r.bounce)}${(r.bounceLink || r.noMe) && !r.spread ? ` <button class="link inl" id="manageSharp" type="button">Manage Sharpness</button>` : ''}${r.noMe ? ` <button class="link inl" id="meRemove" type="button">Remove Mind's Eye</button>` : ''}${r.meBack ? ` You removed Mind's Eye. <button class="link inl" id="meBackBtn" type="button">Add it back</button>` : ''}</div>` : ''}
@@ -2643,7 +2659,7 @@ async function init() {
     calcChanged(); };
   $('cWType').addEventListener('change', () => { const w = WTYPES.find(x => x[0] === $('cWType').value); if (w) $('cBloat').value = w[1]; st.calc.weapon = ''; fillWeapons(); restyle(); applyMonster(); bowVis(); });
   $('cWeapon').addEventListener('change', () => { pickWeapon(); calcChanged(); bowVis(); });
-  for (const id of ['bwP', 'bwE', ...Object.keys(COAT_SKILL).map(k => 'bw' + k)]) $(id).addEventListener('change', bowChanged);
+  for (const id of ['bwP', 'bwE']) $(id).addEventListener('change', bowChanged);
   $('bwShot').addEventListener('change', bowChanged); $('bwStatus').addEventListener('change', bowChanged);
   $('cStyle').addEventListener('change', () => { if ($('cWType').value === 'Bow') bowChanged(); }); // Valor asks for both charges
   document.querySelector('aside').addEventListener('change', () => scheduleMarks()); // style, monster, uptimes...
@@ -2661,7 +2677,7 @@ $('cSharpRow').addEventListener('click', e => { if (e.target.closest('.sb')) { e
   $('autoSharp').addEventListener('change', saveSettings);
   [0, 1, 2, 3, 4].forEach(i => $('res' + i).addEventListener('change', saveSettings));
   $('resLevel').addEventListener('change', saveSettings);
-  $('minDef').addEventListener('input', () => { const v = +$('minDef').value; $('minDefV').textContent = v >= 600 ? v : 'any'; });
+  $('minDef').addEventListener('input', () => { const v = +$('minDef').value; $('minDefV').textContent = v > defRange()[0] ? v : 'any'; });
   $('minDef').addEventListener('change', saveSettings);
   $('uReset').addEventListener('click', () => { for (const k of UPK) $(uid(k)).value = CALC_UP[k]; $(uid('full')).value = fullDefault($('cStyle').value); calcChanged(); }); segInit('gender', 'gender'); segInit('wslots', 'weaponSlots');
   setTab(st.tab); charmInfo(); updateExCount();
