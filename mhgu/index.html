@@ -357,7 +357,7 @@ dialog::backdrop { background: rgba(30,45,60,.35); }
             <label><input type="checkbox" id="bwSl"> Sleep</label><label><input type="checkbox" id="bwEx"> Exhaust</label><label><input type="checkbox" id="bwBl"> Blast</label>
           </div>
           <div class="bw-row"><label title="The shot type in the bow's last two charges (where a bow does most of its damage): Adept and the other styles need it in one of them, Valor in both. Load Up counts: it brings in a locked last charge.">Charge shots <select id="bwShot"><option value="">any</option><option value="R">Rapid</option><option value="S">Spread</option><option value="P">Pierce</option><option value="H">Heavy</option></select></label>
-            <label title="Two of the three status coatings: Para, Blast and Poison. Use X Coat skills can add the missing ones."><input type="checkbox" id="bwStatus"> Status (2 of Para, Blast, Poison)</label></div>
+            <label title="Two of the three status coatings: Para, Blast and Poison. Use X Coat skills can add the missing ones, in the order Para, Blast, Poison."><input type="checkbox" id="bwStatus"> Status (2 of Para, Blast, Poison)</label></div>
           <div class="bw-hint" id="bwShotHint" style="color:var(--mute);font-size:11.5px"></div>
           <div class="bw-info" id="bwInfo"></div>
         </div>
@@ -622,7 +622,7 @@ function bowFinals(b, lu) {
 }
 // the ways a bow can meet the bow filter: each a list of skills to add ([] = as it is); none when it can't.
 // Charge shots: the type in one of the last two charges (Valor: both), Load Up may bring it in. Status: two of
-// Para, Blast and Poison, Use X Coat adding the missing ones (so a bow may have two or three ways)
+// Para, Blast and Poison, Use X Coat adding the missing ones in the order Para > Blast > Poison
 function bowNeedOpts(name) {
   if ($('cWType').value !== 'Bow' || !bowReqOn()) return [[]];
   const b = bowOf(name); if (!b) return [];
@@ -637,13 +637,10 @@ function bowNeedOpts(name) {
     if (!fits(bowFinals(b, false))) { if (fits(bowFinals(b, true))) need.push('Load Up'); else return []; }
   }
   if (!r.status) return [need];
+  // the missing ones are added in Nick's order, Para > Blast > Poison (Jan 1 2027): one way only
   const three = ['Pa', 'Bl', 'Ps'], miss = three.filter(k => !c[k] && !need.includes(COAT_SKILL[k]));
   const k = 2 - (3 - miss.length);
-  if (k <= 0) return [need];
-  const out = [];
-  if (k === 1) for (const m of miss) out.push(need.concat([COAT_SKILL[m]]));
-  else for (let i = 0; i < miss.length; i++) for (let j = i + 1; j < miss.length; j++) out.push(need.concat([COAT_SKILL[miss[i]], COAT_SKILL[miss[j]]]));
-  return out;
+  return [k <= 0 ? need : need.concat(miss.slice(0, k).map(m => COAT_SKILL[m]))];
 }
 // the first (fewest skills) way, or null when it can't
 function bowNeed(name) { const o = bowNeedOpts(name); return o.length ? o[0] : null; }
